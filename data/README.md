@@ -29,7 +29,7 @@ The 4 m spacing describes sample density. It does not specify accuracy. The meta
 
 Against the satellite raster, the 2025 contours (sampled every 4 m, 13,838 paired cells) are a median 0.3 m shallower, MAE 1.17 m, RMSE 1.55 m. They read 0.3–1.1 m shallower in 0–12 m of water and a median 1.9 m deeper below 16 m, where the satellite approaches its optical limit. Along the modelled reach they give 7.6–7.7 m, against the 6.9–7.2 m satellite values behind the flat 7.1 m model bed. Vertical references differ and are not converted.
 
-The [interactive scenery](../docs/interactive.md#the-bay) resamples these layers into the reach frame. It marks each cell as echo-sounded in 2025, satellite-derived, filled across a gap, land or an assumed offshore slope. The 2025 contours take precedence where they reach, and their difference from the older surfaces fades out over about 40 m beyond them. Filled and offshore cells, building heights, vegetation and breaking waves are indicative. None of them enters a load calculation.
+The [interactive scenery](../docs/interactive.md#the-bay) resamples these layers into the reach frame. It marks each cell as echo-sounded in 2025, satellite-derived, filled across a gap, land or an assumed offshore slope. The 2025 contours take precedence where they reach, and their difference from the older surfaces fades out over about 40 m beyond them. Filled and offshore cells, building heights, vegetation and breaking waves are indicative. None of them enters a load calculation. The whole-route case reads its depths from the 2025 contours directly.
 
 ## Weather, waves, water level and currents
 

@@ -15,6 +15,7 @@ from .bed import Bed
 from .bridle import Bridles, immersed_fraction
 from .mooring import Moorings
 from .simulate import DURATION, FPS, case_config, reach, screen_drag, wave_parameters
+from .site_view import Frame, sounded
 from .survey import MAIN, read_marks, reference_lines
 
 CONFIG = Path("data/illustrative-route.json")
@@ -43,6 +44,8 @@ def course(cfg: dict) -> dict:
     normal = np.column_stack((-tangent[:, 1], tangent[:, 0]))
     bed = Bed()
     depth = np.array([survey_depth(bed, x, y) or bed.depth(x, y) or math.nan for x, y in utm])
+    sounding = sounded_depth(frame, utm)
+    depth = np.where(np.isfinite(sounding), sounding, depth)
     if not np.isfinite(depth).all():
         raise ValueError("Missing water depths on the mapped route")
     return {
@@ -56,6 +59,12 @@ def course(cfg: dict) -> dict:
         "depth": depth,
         "bed": bed,
     }
+
+
+def sounded_depth(frame: dict, utm: np.ndarray) -> np.ndarray:
+    """Depths between the 2025 echo-sounded contours, NaN beyond them."""
+    local = Frame(tuple(frame["origin_utm16n_m"]), frame["grid_bearing_deg"])
+    return np.round(-sounded(local, *local.local(utm[:, 0], utm[:, 1])), 3)
 
 
 def survey_depth(bed: Bed, east: float, north: float) -> float | None:
@@ -96,7 +105,7 @@ def layout(cfg: dict, path: dict) -> list[dict]:
         offset = row.get("offset_m", cfg["horizontal_offset_m"])
         anchor = path["rest"][node] + sign * offset * path["normal"][node]
         east, north = path["frame"]["origin_utm16n_m"] + anchor @ path["axes"]
-        surveyed = survey_depth(path["bed"], east, north)
+        raster = survey_depth(path["bed"], east, north)
         legs.append(
             {
                 "id": row.get("id"),
@@ -109,10 +118,14 @@ def layout(cfg: dict, path: dict) -> list[dict]:
                 "chain_m": row.get("chain_m", cfg["chain_m"]),
                 "anchor": anchor,
                 "anchor_utm16n_m": [round(float(east), 3), round(float(north), 3)],
-                "depth_m": surveyed if surveyed is not None else float(path["depth"][node]),
-                "depth_source": "survey at anchor" if surveyed is not None else "survey at post",
+                "depth_m": raster if raster is not None else float(path["depth"][node]),
+                "depth_source": "satellite at anchor" if raster is not None else "depth at post",
             }
         )
+    sounding = sounded_depth(path["frame"], np.array([leg["anchor_utm16n_m"] for leg in legs]))
+    for leg, depth in zip(legs, sounding, strict=True):
+        if math.isfinite(depth):
+            leg.update(depth_m=float(depth), depth_source="2025 echo sounding at anchor")
     legs.sort(key=lambda leg: (leg["side"] != "offshore", leg["node"]))
     counts = {"offshore": 0, "inshore": 0}
     for leg in legs:

@@ -27,6 +27,7 @@ def test_rule_repeats_the_pilot_pattern_from_the_route_midpoint():
         assert np.hypot(*gap) == pytest.approx(cfg["horizontal_offset_m"])
         assert np.sign(gap[1]) == leg["sign"]
         assert 4 < leg["depth_m"] < 12
+        assert leg["depth_source"] == "2025 echo sounding at anchor"
 
 
 def test_listed_legs_replace_the_rule(tmp_path, monkeypatch):
