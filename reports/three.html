@@ -908,6 +908,86 @@
       #anchors button:hover {
         background: #336272;
       }
+      #anchors.loads button[data-load]:not([data-load=""]) {
+        box-shadow: inset 0 -3px 0 var(--load);
+      }
+      #anchors.loads button[data-load]:not([data-load=""])::after {
+        content: " " attr(data-load);
+        color: var(--load);
+        font-weight: 700;
+      }
+      @media (max-width: 560px) {
+        #anchors.loads button[data-load]:not([data-load=""])::after {
+          content: none;
+        }
+      }
+      #load-key {
+        position: absolute;
+        pointer-events: none;
+        display: grid;
+        grid-template-columns: auto 74px auto;
+        align-items: center;
+        gap: 2px 7px;
+        padding: 6px 9px;
+        font-size: 11px;
+        color: var(--dim);
+      }
+      #load-key[hidden] {
+        display: none;
+      }
+      #load-key i {
+        height: 7px;
+        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          #2fb8ac,
+          #e9d758 50%,
+          #ff8a2b 80%,
+          #ff2e3b 92%,
+          #ff4dff 92%
+        );
+      }
+      #load-key b {
+        grid-column: 1/-1;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      #load-key b.over {
+        color: #ff8cff;
+      }
+      #limit-rows {
+        grid-column: 1/-1;
+        padding: 0 0 2px 26px;
+      }
+      #limit-rows[hidden] {
+        display: none;
+      }
+      #layer-checks #limit-rows label {
+        padding: 3px 7px;
+        justify-content: space-between;
+        cursor: default;
+      }
+      #layer-checks #limit-rows input {
+        width: 74px;
+        height: 24px;
+        margin-left: auto;
+        padding: 0 6px;
+        border: 1px solid #ffffff38;
+        border-radius: 5px;
+        background: #021c29;
+        color: white;
+        font: inherit;
+        text-align: right;
+      }
+      #layer-checks #limit-rows small {
+        margin: 5px 7px 0;
+      }
+      #anchors button.released {
+        background: #ff6247;
+        border-color: #ffd9d0;
+        color: #2a0b05;
+      }
       #dipLabel {
         padding: 6px 9px;
         font-size: 12px;
@@ -952,6 +1032,49 @@
       #other[href="#"] {
         display: none;
       }
+      #release {
+        display: block;
+        margin-top: 5px;
+        color: #ff9d8a;
+        font-weight: 550;
+      }
+      #release[hidden] {
+        display: none;
+      }
+      #releases {
+        list-style: none;
+        margin: 0 0 8px;
+        padding: 0;
+        display: grid;
+        gap: 3px;
+      }
+      #releases[hidden] {
+        display: none;
+      }
+      #releases button {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 5px 8px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: #c3d3da;
+        background: none;
+        border: 0;
+        border-left: 3px solid #ff624755;
+        border-radius: 0 5px 5px 0;
+        text-align: left;
+      }
+      #releases .done button {
+        color: #ffd9d0;
+        border-left-color: #ff6247;
+        background: #ff624720;
+      }
+      #releases button:hover {
+        background: #123443;
+      }
+      #releases small {
+        font-size: inherit;
+      }
       @media (max-width: 840px), (max-height: 620px) {
         #event {
           grid-column: 1/-1;
@@ -971,6 +1094,26 @@
         }
         #other {
           margin-left: auto;
+          font-size: 11px;
+        }
+        #releases {
+          flex: 1 1 100%;
+          order: 3;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          margin: 0;
+        }
+        #releases button {
+          width: auto;
+          padding: 4px 7px;
+          font-size: 11px;
+        }
+        #releases small {
+          display: none;
+        }
+        #release {
+          margin: 0;
           font-size: 11px;
         }
         .metric[aria-pressed="true"] {
@@ -1544,6 +1687,12 @@
           aria-describedby="gesture"
         ></canvas>
         <div id="anchors" hidden></div>
+        <div id="load-key" class="hud" role="status" hidden>
+          <span>Load ÷ comparison</span>
+          <i></i>
+          <span>100%</span>
+          <b id="load-worst"></b>
+        </div>
         <div id="places" aria-hidden="true" hidden></div>
         <div id="probe" class="hud" role="status" hidden>
           <b id="probe-depth"></b>
@@ -1720,6 +1869,54 @@
                 >Highlight selected lines</span
               ></label
             >
+            <div class="kicker">Loads</div>
+            <label
+              ><input type="checkbox" id="loads" /><span
+                >Colour by load ÷ comparison</span
+              ></label
+            >
+            <div id="limit-rows" hidden>
+              <label
+                >Anchor<input
+                  type="number"
+                  data-limit="anchor"
+                  min="0"
+                  step="any"
+                  placeholder="none"
+                /><span>kN</span></label
+              >
+              <label
+                >Net ropes<input
+                  type="number"
+                  data-limit="net"
+                  min="0"
+                  step="any"
+                  placeholder="none"
+                /><span>kN</span></label
+              >
+              <label
+                >Mooring rope<input
+                  type="number"
+                  data-limit="rope"
+                  min="0"
+                  step="any"
+                  placeholder="as anchor"
+                /><span>kN</span></label
+              >
+              <label
+                >Each tie<input
+                  type="number"
+                  data-limit="tie"
+                  min="0"
+                  step="any"
+                  placeholder="none"
+                /><span>kN</span></label
+              >
+              <small
+                >The anchor and net values are unverified comparison loads. The
+                rope and ties have no rating on record.</small
+              >
+            </div>
             <div class="kicker">Environment</div>
             <label><input type="checkbox" id="surface-water" />Water</label>
             <label><input type="checkbox" data-part="rafts" />Sargassum</label>
@@ -1838,7 +2035,9 @@
             <span id="eventName"></span><svg><use href="#arrow" /></svg>
           </button>
           <p id="eventDetails"></p>
+          <ol id="releases" aria-label="Anchor releases in order" hidden></ol>
           <a id="other" href="#">See other setting</a>
+          <a id="release" href="#" hidden>Let the anchors release ↗</a>
         </div>
         <div class="notes">
           <div class="kicker">Connections</div>
@@ -1847,7 +2046,7 @@
             top of the buoy. The lower tie and anchor rope share its bottom eye.
           </p>
           <p id="site-note"></p>
-          <p>
+          <p id="scope">
             Estimated geometry and loads. This simulation gives no operating
             limit.
           </p>
@@ -1972,6 +2171,11 @@
         your settings.
       </p>
       <p>
+        <b>Colour by load</b> in Layers divides each force by a comparison load
+        you can edit. The anchor and net values are unverified references, not
+        ratings. Magenta marks a crossing, not a break.
+      </p>
+      <p>
         The surroundings are scenery and feed no calculation. Click or tap the
         ground for its depth, cover and position. Depths come from
         <a href="https://doi.org/10.6084/m9.figshare.17868773.v4"
@@ -2014,7 +2218,10 @@
       <input type="text" id="copy" aria-label="View link" readonly />
     </dialog>
     <script id="catalog" type="application/json">
-      {"case1":{"title":"Case 1","group":"Regular waves"},"calm":{"title":"Light weather","group":"Regular waves"},"shorter":{"title":"Shorter moorings","group":"Regular waves"},"clean":{"title":"Clean mesh","group":"Regular waves"},"blocked":{"title":"Heavy blockage","group":"Regular waves"},"route-case1":{"title":"Whole barrier \u00b7 Case 1","group":"Whole barrier"},"swan-d":{"title":"Irregular \u00b7 SWAN","group":"Directional waves"},"heave-case1":{"title":"Case 1 \u00b7 Free heave","group":"Free heave"},"swan-d-rig":{"title":"Buoy close-up \u00b7 Irregular SWAN","group":"Directional waves"},"a-17":{"title":"Sea A \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"a-29":{"title":"Sea A \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"a-43":{"title":"Sea A \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"b-17":{"title":"Sea B \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"b-29":{"title":"Sea B \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"b-43":{"title":"Sea B \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"c-17":{"title":"Sea C \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"c-29":{"title":"Sea C \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"c-43":{"title":"Sea C \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"d-17":{"title":"Sea D \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"d-29":{"title":"Sea D \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"d-43":{"title":"Sea D \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"anchor-combined-above":{"title":"Combined \u00b7 20% blocked \u00b7 crossing 1.43125\u00d7","group":"Anchor load"},"anchor-combined-below":{"title":"Combined \u00b7 20% blocked \u00b7 below 1.4125\u00d7","group":"Anchor load"},"anchor-combined_blocked-above":{"title":"Combined \u00b7 60% blocked \u00b7 crossing 1.15\u00d7","group":"Anchor load"},"anchor-combined_blocked-below":{"title":"Combined \u00b7 60% blocked \u00b7 below 1.125\u00d7","group":"Anchor load"},"anchor-current-above":{"title":"Shoreward current \u00b7 crossing 2.5625 m/s","group":"Anchor load"},"anchor-current-below":{"title":"Shoreward current \u00b7 below 2.5 m/s","group":"Anchor load"},"anchor-height_T5-above":{"title":"5 s waves \u00b7 crossing 4.4375 m","group":"Anchor load"},"anchor-height_T5-below":{"title":"5 s waves \u00b7 below 4.375 m","group":"Anchor load"},"anchor-height_T8-above":{"title":"8 s waves \u00b7 crossing 3.9375 m","group":"Anchor load"},"anchor-height_T8-below":{"title":"8 s waves \u00b7 below 3.875 m","group":"Anchor load"},"anchor-opposing_current-above":{"title":"Opposing current \u00b7 crossing -1.4375 m/s","group":"Anchor load"},"anchor-opposing_current-below":{"title":"Opposing current \u00b7 below -1.375 m/s","group":"Anchor load"},"anchor-reverse_current-above":{"title":"Seaward current alone \u00b7 crossing -1.6875 m/s","group":"Anchor load"},"anchor-reverse_current-below":{"title":"Seaward current alone \u00b7 below -1.625 m/s","group":"Anchor load"},"freeboard-heavy_blockage-above":{"title":"1 m waves \u00b7 60% blocked \u00b7 submerged 1.34375 m/s","group":"Freeboard"},"freeboard-heavy_blockage-below":{"title":"1 m waves \u00b7 60% blocked \u00b7 clear 1.3125 m/s","group":"Freeboard"},"freeboard-no_waves-above":{"title":"No waves \u00b7 submerged 1.96875 m/s","group":"Freeboard"},"freeboard-no_waves-below":{"title":"No waves \u00b7 clear 1.9375 m/s","group":"Freeboard"},"freeboard-one_metre-above":{"title":"1 m waves \u00b7 submerged 1.78125 m/s","group":"Freeboard"},"freeboard-one_metre-below":{"title":"1 m waves \u00b7 clear 1.75 m/s","group":"Freeboard"},"freeboard-reverse-above":{"title":"Seaward current \u00b7 submerged -1.21875 m/s","group":"Freeboard"},"freeboard-reverse-below":{"title":"Seaward current \u00b7 clear -1.1875 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-above":{"title":"2 m \u00b7 30 m sketch rope \u00b7 submerged 1.625 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-below":{"title":"2 m \u00b7 30 m sketch rope \u00b7 clear 1.59375 m/s","group":"Freeboard"},"freeboard-two_metres-above":{"title":"2 m \u00b7 25 m written rope \u00b7 submerged 1.4375 m/s","group":"Freeboard"},"freeboard-two_metres-below":{"title":"2 m \u00b7 25 m written rope \u00b7 clear 1.40625 m/s","group":"Freeboard"}}
+      {"case1":{"title":"Case 1","group":"Regular waves"},"calm":{"title":"Light weather","group":"Regular waves"},"shorter":{"title":"Shorter moorings","group":"Regular waves"},"clean":{"title":"Clean mesh","group":"Regular waves"},"blocked":{"title":"Heavy blockage","group":"Regular waves"},"route-case1":{"title":"Whole barrier \u00b7 Case 1","group":"Whole barrier"},"swan-d":{"title":"Irregular \u00b7 SWAN","group":"Directional waves"},"heave-case1":{"title":"Case 1 \u00b7 Free heave","group":"Free heave"},"swan-d-rig":{"title":"Buoy close-up \u00b7 Irregular SWAN","group":"Directional waves"},"a-17":{"title":"Sea A \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"a-29":{"title":"Sea A \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"a-43":{"title":"Sea A \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"b-17":{"title":"Sea B \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"b-29":{"title":"Sea B \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"b-43":{"title":"Sea B \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"c-17":{"title":"Sea C \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"c-29":{"title":"Sea C \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"c-43":{"title":"Sea C \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"d-17":{"title":"Sea D \u00b7 17 \u00b7 30 min peak","group":"Peak excerpts"},"d-29":{"title":"Sea D \u00b7 29 \u00b7 30 min peak","group":"Peak excerpts"},"d-43":{"title":"Sea D \u00b7 43 \u00b7 30 min peak","group":"Peak excerpts"},"anchor-combined-above":{"title":"Combined \u00b7 20% blocked \u00b7 crossing 1.43125\u00d7","group":"Anchor load"},"anchor-combined-below":{"title":"Combined \u00b7 20% blocked \u00b7 below 1.4125\u00d7","group":"Anchor load"},"anchor-combined_blocked-above":{"title":"Combined \u00b7 60% blocked \u00b7 crossing 1.15\u00d7","group":"Anchor load"},"anchor-combined_blocked-below":{"title":"Combined \u00b7 60% blocked \u00b7 below 1.125\u00d7","group":"Anchor load"},"anchor-current-above":{"title":"Shoreward current \u00b7 crossing 2.5625 m/s","group":"Anchor load"},"anchor-current-below":{"title":"Shoreward current \u00b7 below 2.5 m/s","group":"Anchor load"},"anchor-height_T5-above":{"title":"5 s waves \u00b7 crossing 4.4375 m","group":"Anchor load"},"anchor-height_T5-below":{"title":"5 s waves \u00b7 below 4.375 m","group":"Anchor load"},"anchor-height_T8-above":{"title":"8 s waves \u00b7 crossing 3.9375 m","group":"Anchor load"},"anchor-height_T8-below":{"title":"8 s waves \u00b7 below 3.875 m","group":"Anchor load"},"anchor-opposing_current-above":{"title":"Opposing current \u00b7 crossing -1.4375 m/s","group":"Anchor load"},"anchor-opposing_current-below":{"title":"Opposing current \u00b7 below -1.375 m/s","group":"Anchor load"},"anchor-reverse_current-above":{"title":"Seaward current alone \u00b7 crossing -1.6875 m/s","group":"Anchor load"},"anchor-reverse_current-below":{"title":"Seaward current alone \u00b7 below -1.625 m/s","group":"Anchor load"},"freeboard-heavy_blockage-above":{"title":"1 m waves \u00b7 60% blocked \u00b7 submerged 1.34375 m/s","group":"Freeboard"},"freeboard-heavy_blockage-below":{"title":"1 m waves \u00b7 60% blocked \u00b7 clear 1.3125 m/s","group":"Freeboard"},"freeboard-no_waves-above":{"title":"No waves \u00b7 submerged 1.96875 m/s","group":"Freeboard"},"freeboard-no_waves-below":{"title":"No waves \u00b7 clear 1.9375 m/s","group":"Freeboard"},"freeboard-one_metre-above":{"title":"1 m waves \u00b7 submerged 1.78125 m/s","group":"Freeboard"},"freeboard-one_metre-below":{"title":"1 m waves \u00b7 clear 1.75 m/s","group":"Freeboard"},"freeboard-reverse-above":{"title":"Seaward current \u00b7 submerged -1.21875 m/s","group":"Freeboard"},"freeboard-reverse-below":{"title":"Seaward current \u00b7 clear -1.1875 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-above":{"title":"2 m \u00b7 30 m sketch rope \u00b7 submerged 1.625 m/s","group":"Freeboard"},"freeboard-sketch_two_metres-below":{"title":"2 m \u00b7 30 m sketch rope \u00b7 clear 1.59375 m/s","group":"Freeboard"},"freeboard-two_metres-above":{"title":"2 m \u00b7 25 m written rope \u00b7 submerged 1.4375 m/s","group":"Freeboard"},"freeboard-two_metres-below":{"title":"2 m \u00b7 25 m written rope \u00b7 clear 1.40625 m/s","group":"Freeboard"},"release-b-43":{"title":"Sea B \u00b7 43 \u00b7 first release","group":"Anchor release what-if"},"release-c-17":{"title":"Sea C \u00b7 17 \u00b7 first release","group":"Anchor release what-if"},"release-c-29":{"title":"Sea C \u00b7 29 \u00b7 first release","group":"Anchor release what-if"},"release-c-43":{"title":"Sea C \u00b7 43 \u00b7 first release","group":"Anchor release what-if"},"release-combined":{"title":"Combined \u00b7 20% blocked \u00b7 1.43125\u00d7","group":"Anchor release what-if"},"release-combined_blocked":{"title":"Combined \u00b7 60% blocked \u00b7 1.15\u00d7","group":"Anchor release what-if"},"release-current":{"title":"Shoreward current \u00b7 2.5625 m/s","group":"Anchor release what-if"},"release-height_T5":{"title":"5 s waves \u00b7 4.4375 m","group":"Anchor release what-if"},"release-height_T8":{"title":"8 s waves \u00b7 3.9375 m","group":"Anchor release what-if"},"release-opposing_current":{"title":"Opposing current \u00b7 -1.4375 m/s","group":"Anchor release what-if"},"release-reverse_current":{"title":"Seaward current alone \u00b7 -1.6875 m/s","group":"Anchor release what-if"}}
+    </script>
+    <script id="comparison-loads" type="application/json">
+      {"anchor":58839.9,"net":156906.4}
     </script>
     <script src="assets/three.min.js"></script>
     <script src="assets/waterline.glb.js"></script>
@@ -2227,6 +2434,25 @@ function createAssembly(scene, run, model) {
   );
   const eyeGeometry = new T.TorusGeometry(0.08, 0.018, 7, 18);
   const anchorRing = batch("anchors", "Bed eyes", eyeGeometry, hardware, legs);
+  // Unlit sleeves colour each member by its share of a comparison load.
+  const glow = new T.MeshBasicMaterial({ toneMapped: false, fog: false });
+  const sleeves = batch(
+    "loads",
+    "Load colours",
+    tube,
+    glow,
+    3 * legs +
+      2 * (first.boom.length - 1) +
+      first.lines.reduce((n, l) => n + l.nodes.length - 1, 0),
+  );
+  let loads = null;
+  function sleeve(share, a, b, radius, offset = 0) {
+    const r = share == null ? 0 : loads.width(radius, share);
+    if (!r) return;
+    const mark = cursor;
+    segment(sleeves, loads.color(share), a, b, r, offset);
+    cursor = mark;
+  }
   const twists = new T.Quaternion();
   function place(mesh, hex, x, y, z, sx = 1, sy = 1, sz = 1, q = identity) {
     matrix.compose(position.set(x, y, z), q, size.set(sx, sy, sz));
@@ -2300,27 +2526,51 @@ function createAssembly(scene, run, model) {
 
   function mooring(line, highlighted) {
     const { nodes, chain_end: cut, bridle_upper: hi, bridle_lower: lo } = line;
+    // A released leg keeps its bed fitting where the chain let go.
+    const site = line.anchor_site;
+    const share = loads?.of(line);
+    // Load colours keep red for the scale, so a loose leg turns grey.
+    const loose = site ? (loads ? 0x9aa5b1 : 0xff6247) : 0;
+    const tint = (kind, hex) =>
+      share?.[kind] == null ? hex : loads.color(share[kind]);
     const p = lo[1];
     for (const part of marker) place(part, 0xffffff, p[0], p[2], -p[1]);
     const radius = spec.bridle.diameter_m / 2;
-    segment(upper, highlighted ? 0xffd04a : 0xfe711b, ...hi, radius);
-    segment(lower, highlighted ? 0x6cffdd : 0xfe711b, ...lo, radius);
+    if (upper.visible) sleeve(share?.upper, ...hi, radius);
+    if (lower.visible) sleeve(share?.lower, ...lo, radius);
+    segment(
+      upper,
+      tint("upper", highlighted ? 0xffd04a : 0xfe711b),
+      ...hi,
+      radius,
+    );
+    segment(
+      lower,
+      tint("lower", highlighted ? 0x6cffdd : 0xfe711b),
+      ...lo,
+      radius,
+    );
     for (let j = 1; j < nodes.length; j++) {
-      if (j <= cut)
+      if (j <= cut) {
+        if (links.visible)
+          sleeve(share?.anchor, nodes[j - 1], nodes[j], -1.5 * linkRadius);
         segment(
           links,
-          highlighted ? 0x8cd1ff : 0x50505a,
+          tint("anchor", loose || (highlighted ? 0x8cd1ff : 0x50505a)),
           nodes[j - 1],
           nodes[j],
         );
-      else
+      } else {
+        if (moorings.visible)
+          sleeve(share?.rope, nodes[j - 1], nodes[j], spec.rope.diameter_m / 2);
         segment(
           moorings,
-          highlighted ? 0xffefce : 0xaf9567,
+          tint("rope", loose || (highlighted ? 0xffefce : 0xaf9567)),
           nodes[j - 1],
           nodes[j],
           spec.rope.diameter_m / 2,
         );
+      }
     }
     place(
       shackle,
@@ -2332,10 +2582,10 @@ function createAssembly(scene, run, model) {
       0.065,
       0.038,
     );
-    const [x, y, z] = nodes[0];
+    const [x, y, z] = site || nodes[0];
     place(
       anchor,
-      highlighted ? 0x8cd1ff : 0x748998,
+      site ? 0xff6247 : tint("anchor", highlighted ? 0x8cd1ff : 0x748998),
       x,
       z + 0.016,
       -y,
@@ -2344,22 +2594,27 @@ function createAssembly(scene, run, model) {
       0.13,
     );
     place(anchor, 0x252633, x, z + 0.044, -y, 0.065, 0.043, 0.065);
-    place(anchorRing, 0xc1cbd1, x, z + 0.084, -y);
+    place(anchorRing, 0xc1cbd1, nodes[0][0], nodes[0][2] + 0.084, -nodes[0][1]);
   }
   function update(
     frame,
     selectedID,
-    { hidden = new Set(), solo = false, colored = true } = {},
+    { hidden = new Set(), solo = false, colored = true, gauge: next } = {},
   ) {
     cursor = 0;
+    loads = next || null;
     for (const obj of [...batches, ...model.parts])
       obj.visible = !hidden.has(obj.userData.layer);
     for (const mesh of batches) mesh.count = 0;
     for (const [i, p] of frame.boom.entries()) {
       model.bones[i].position.set(p[0], p[2], -p[1]);
       if (i && !hidden.has("edge")) {
-        segment(null, 0xf53806, frame.boom[i - 1], p, 0, 0.49);
-        segment(null, 0x29232a, frame.boom[i - 1], p, 0, -0.984);
+        const pull = loads?.net;
+        const edge = (hex) => (pull == null ? hex : loads.color(pull));
+        for (const height of pull == null ? [] : [0.49, -0.984])
+          sleeve(pull, frame.boom[i - 1], p, 0.012, height);
+        segment(null, edge(0xf53806), frame.boom[i - 1], p, 0, 0.49);
+        segment(null, edge(0x29232a), frame.boom[i - 1], p, 0, -0.984);
       }
     }
     for (const line of frame.lines)
@@ -2381,6 +2636,7 @@ function createAssembly(scene, run, model) {
       lines.material,
       hardware,
       cord,
+      glow,
       tube,
       linkGeometry,
       eyeGeometry,
@@ -2428,7 +2684,8 @@ function createSite(scene, site, ripples) {
     length = ny * step;
   const clamp = T.MathUtils.clamp;
   let depth = 7.1,
-    level = 1;
+    level = 1,
+    span = [-35, 35];
 
   function cell(x, y) {
     const u = clamp((x - x0) / step, 0, nx - 1.001),
@@ -2451,7 +2708,7 @@ function createSite(scene, site, ripples) {
   function pad(x, y) {
     const d = Math.hypot(
       Math.max(-15 - x, x - 115, 0),
-      Math.max(Math.abs(y) - 35, 0),
+      Math.max(-span[1] - y, y + span[0], 0),
     );
     return level * (1 - T.MathUtils.smoothstep(d, 0, 40));
   }
@@ -2635,6 +2892,7 @@ function createSite(scene, site, ripples) {
     coverage: { value: 0 },
     showBed: { value: 1 },
     showLand: { value: 1 },
+    span: { value: new T.Vector2(-35, 35) },
   };
   const ground = new T.Mesh(
     relief,
@@ -2643,12 +2901,13 @@ function createSite(scene, site, ripples) {
       vertexShader: `
         attribute float fill;
         uniform float depthM, level;
+        uniform vec2 span;
         varying vec3 world, slope;
         varying float survey, gap;
         void main(){
           vec3 p = position;
           survey = p.y;
-          vec2 d = max(vec2(max(-15.-p.x, p.x-115.), abs(p.z)-35.), 0.);
+          vec2 d = max(vec2(max(-15.-p.x, p.x-115.), max(span.x-p.z, p.z-span.y)), 0.);
           float pad = level*(1.-smoothstep(0.,40.,length(d)));
           p.y = mix(p.y, -depthM-.045, pad);
           world = p;
@@ -3097,8 +3356,10 @@ function createSite(scene, site, ripples) {
       const b = (site.frame.grid_bearing_deg * Math.PI) / 180;
       return new T.Vector3(Math.cos(b), 0, -Math.sin(b));
     })(),
-    update({ t, depthM, levelled, immersed, wet, hidden, whole }) {
+    update({ t, depthM, levelled, reach, immersed, wet, hidden, whole }) {
       depth = depthM;
+      span = [reach[0] - 13, reach[1] + 13];
+      uniforms.span.value.set(...span);
       level = levelled ? 1 : 0;
       uniforms.clockS.value = t;
       uniforms.depthM.value = depthM;
@@ -3191,14 +3452,8 @@ function createRoute(scene, run) {
   const rope = new Float32Array(legs * (along - 1) * 6);
   const shade = new Float32Array(rope.length);
   const grey = new T.Color(0x50505a),
-    tan = new T.Color(0xaf9567);
-  for (let k = 0; k < legs; k++)
-    for (let j = 0; j < along - 1; j++) {
-      // Thinned nodes: the chain ends a third of the way up each leg.
-      const c = j < (along - 1) / 3 ? grey : tan;
-      for (let e = 0; e < 2; e++)
-        c.toArray(shade, ((k * (along - 1) + j) * 2 + e) * 3);
-    }
+    tan = new T.Color(0xaf9567),
+    load = new T.Color();
   reach.setAttribute("position", new T.BufferAttribute(rope, 3));
   reach.setAttribute("color", new T.BufferAttribute(shade, 3));
   const lines = new T.LineSegments(
@@ -3223,7 +3478,7 @@ function createRoute(scene, run) {
     array[at + 1] = z + lift;
     array[at + 2] = -y;
   };
-  function update(frame, { hidden = new Set(), solo = false } = {}) {
+  function update(frame, { hidden = new Set(), solo = false, gauge } = {}) {
     const state = frame.route;
     for (let i = 0; i < nodes; i++) {
       put(ribbon, i * 6, state.boom[i], spec.freeboard_m);
@@ -3252,10 +3507,16 @@ function createRoute(scene, run) {
         k,
         matrix.makeScale(1, squash, 1).setPosition(x, z, -y),
       );
+      const share = gauge?.leg(leg);
+      if (share != null) load.setHex(gauge.color(share));
       for (let j = 0; j < along - 1; j++) {
         const at = (k * (along - 1) + j) * 6;
         put(rope, at, leg.nodes[j]);
         put(rope, at + 3, leg.nodes[j + 1]);
+        // Thinned nodes: the chain ends a third of the way up each leg.
+        const c = share != null ? load : j < (along - 1) / 3 ? grey : tan;
+        c.toArray(shade, at);
+        c.toArray(shade, at + 3);
       }
       const head = leg.post;
       put(tie, k * 12, head);
@@ -3265,6 +3526,10 @@ function createRoute(scene, run) {
     });
     buoys.instanceMatrix.needsUpdate = true;
     reach.getAttribute("position").needsUpdate = true;
+    reach.getAttribute("color").needsUpdate = true;
+    top.material.color.setHex(
+      gauge?.net == null ? 0xff6a1f : gauge.color(gauge.net),
+    );
     ties.getAttribute("position").needsUpdate = true;
     screen.visible = !hidden.has("net");
     top.visible = !hidden.has("edge");
@@ -3798,6 +4063,119 @@ const layers = {
     : query.get("view") !== "surface",
 };
 let customColor = query.has("colored");
+// Comparison loads in newtons. The rope and ties have none on record.
+const usual = {
+  ...JSON.parse(el("comparison-loads").textContent),
+  rope: null,
+  tie: null,
+};
+const limits = { ...usual };
+(query.get("ref") || "").split(",").forEach((text, i) => {
+  const key = Object.keys(limits)[i];
+  if (key && text !== "") limits[key] = text > 0 ? 1000 * text : null;
+});
+let stress = query.get("load") === "1",
+  customLoad = query.has("load"),
+  bold = 0;
+const shades = [
+  [0, 0x2fb8ac],
+  [0.5, 0xe9d758],
+  [0.8, 0xff8a2b],
+  [1, 0xff2e3b],
+];
+const over = 0xff4dff;
+function shade(share) {
+  if (share >= 1) return over;
+  const u = clamp(Math.round(48 * share), 0, 47) / 48;
+  const k = shades.findIndex(([stop]) => u < stop);
+  const [u0, low] = shades[k - 1],
+    [u1, top] = shades[k];
+  const mix = (shift) =>
+    Math.round(
+      ((low >> shift) & 255) +
+        ((((top >> shift) & 255) - ((low >> shift) & 255)) * (u - u0)) /
+          (u1 - u0),
+    ) << shift;
+  return mix(16) | mix(8) | mix(0);
+}
+const css = (hex) => "#" + hex.toString(16).padStart(6, "0");
+// A released leg has no anchor share. Without its own load the rope follows the anchor.
+function strain(line) {
+  const held =
+    !line.anchor_site && limits.anchor ? line.anchor_N / limits.anchor : null;
+  const tie = (force) => (limits.tie ? force / limits.tie : null);
+  return {
+    anchor: held,
+    rope: limits.rope ? line.tension_N / limits.rope : held,
+    upper: tie(line.bridle_upper_N),
+    lower: tie(line.bridle_lower_N),
+  };
+}
+const gauge = {
+  color: shade,
+  of: strain,
+  // A negative radius marks a member with its own drawn shape, sleeved only from afar.
+  width: (radius, share) =>
+    (radius < 0 ? (bold > -radius ? bold : 0) : Math.max(1.3 * radius, bold)) *
+    (share >= 1 ? 1.5 : 1),
+  // A whole-route leg saves only its rope tension, within 1% of the anchor pull.
+  leg: (line) =>
+    limits.rope || limits.anchor
+      ? line.tension_N / (limits.rope || limits.anchor)
+      : null,
+  get net() {
+    return limits.net && frame.max_net_axial_N != null
+      ? frame.max_net_axial_N / limits.net
+      : null;
+  },
+};
+function colourLoads(on) {
+  stress = on;
+  layers.gauge = on ? gauge : null;
+  el("load-key").hidden = !on;
+  el("anchors").classList.toggle("loads", on);
+}
+function highest() {
+  let top = null;
+  const note = (share, name, limit) => {
+    if (share != null && !(top?.share >= share)) top = { share, name, limit };
+  };
+  for (const l of frame.lines) {
+    const s = strain(l);
+    note(s.anchor, l.id + " anchor", limits.anchor);
+    if (limits.rope) note(s.rope, l.id + " rope", limits.rope);
+    note(s.upper, l.id + " upper tie", limits.tie);
+    note(s.lower, l.id + " lower tie", limits.tie);
+  }
+  for (const [k, leg] of (frame.route?.lines || []).entries())
+    note(
+      gauge.leg(leg),
+      run.route.other_legs[k] + " leg",
+      limits.rope || limits.anchor,
+    );
+  note(gauge.net, "Net ropes", limits.net);
+  return top;
+}
+function loadKey() {
+  const tabs = document.querySelector(".tabs");
+  const key = el("load-key");
+  key.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  key.style.left = tabs.offsetLeft + "px";
+  const top = highest();
+  const loose = frame.lines.filter((l) => l.anchor_site).length;
+  el("load-worst").textContent = top
+    ? top.name +
+      " · " +
+      Math.round(100 * top.share) +
+      "% of " +
+      kN(top.limit) +
+      " kN" +
+      (loose ? " · " + loose + " released" : "")
+    : loose
+      ? "All " + loose + " anchors released"
+      : "No comparison load entered";
+  el("load-worst").classList.toggle("over", top?.share >= 1);
+}
 let customWater = query.has("water");
 const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
 const kN = (f) => (f / 1000).toFixed(2);
@@ -3884,8 +4262,42 @@ function freeboardAt(f, n) {
     w.amplitude_m * Math.cos(w.k_rad_m * y - w.omega_rad_s * f.t_s)
   );
 }
+// The last saved frame with the chain still attached.
+const releaseFrame = (r) => Math.floor(r.t_s * run.fps + 1e-6);
+function referenceLoad() {
+  const own =
+    metric === "anchor"
+      ? limits.anchor
+      : metric === "rope"
+        ? limits.rope
+        : limits.tie;
+  if (stress && own) return own;
+  if (metric !== "anchor") return null;
+  if (run.failure) return run.failure.anchor_N;
+  return run.crossing?.metric === "anchor" ? run.crossing.reference : null;
+}
 function findEvent() {
   const e = run.crossing;
+  if (run.failure) {
+    const all = run.failure.releases,
+      r = all[0];
+    const flags = run.failure.wave_flags;
+    return {
+      n: frame.lines.findIndex((l) => l.id === r.line),
+      sample: releaseFrame(r),
+      release: true,
+      label: r.line + " anchor lets go · " + kN(r.resultant_N) + " kN",
+      detail:
+        "What-if at " +
+        clock(r.t_s) +
+        " · " +
+        all.length +
+        " of " +
+        frame.lines.length +
+        " released in this clip" +
+        (flags?.beyond_breaking ? " · Past breaking estimate" : ""),
+    };
+  }
   if (e) {
     const n = e.locations[e.index];
     const sample = Math.round((e.index * run.fps) / e.hz);
@@ -3930,9 +4342,50 @@ function findEvent() {
       "Station " + frame.boom[spot][0] + " m · Sampled at " + run.fps + " Hz",
   };
 }
+function releaseList() {
+  const list = el("releases");
+  list.replaceChildren();
+  for (const r of run.failure?.releases || []) {
+    const item = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.textContent = clock(r.t_s) + " · " + r.line;
+    const load = document.createElement("small");
+    load.textContent = " · " + kN(r.resultant_N) + " kN";
+    btn.append(load);
+    btn.title = "Show " + r.line + " as its anchor lets go";
+    btn.onclick = () => {
+      if (busy) return;
+      chosen = r.line;
+      el("station").value = chosen;
+      selectedMetric("anchor");
+      anchor = null;
+      setView(view, false);
+      jump(releaseFrame(r));
+    };
+    item.append(btn);
+    list.append(item);
+  }
+  list.hidden = !list.children.length;
+  const text = el("scope");
+  text.dataset.usual ??= text.textContent;
+  text.textContent = run.failure
+    ? "What-if only. Each anchor lets go at an assumed, unverified " +
+      kN(run.failure.anchor_N) +
+      " kN. The ends of this reach are free. Neighbouring sections neither hold it nor take up its load."
+    : text.dataset.usual;
+}
+function partnerCase() {
+  const name = /^release-(.*)$/.exec(preset)?.[1];
+  for (const id of name ? ["anchor-" + name + "-above", name] : [])
+    if (Object.hasOwn(catalog, id)) return id;
+}
 function eventControls() {
   eventPoint = findEvent();
   el("event").hidden = !eventPoint;
+  releaseList();
+  const replay = "release-" + /^anchor-(.*)-above$/.exec(preset)?.[1];
+  el("release").hidden = !Object.hasOwn(catalog, replay);
+  el("release").href = "three.html?case=" + encodeURIComponent(replay);
   if (!eventPoint) return;
   el("eventName").textContent = eventPoint.label;
   el("eventDetails").textContent = eventPoint.detail;
@@ -3948,6 +4401,10 @@ function eventControls() {
     el("other").textContent = (upper ? "Last below" : "First crossing") + " ↗";
     if (eventPoint.dip)
       el("other").textContent = (upper ? "Last clear" : "First dip") + " ↗";
+  } else if (run.failure && partnerCase()) {
+    el("other").href =
+      "three.html?case=" + encodeURIComponent(partnerCase()) + "&event=1";
+    el("other").textContent = "Same weather, anchors held ↗";
   } else el("other").href = "#";
 }
 function inspectEvent() {
@@ -3962,7 +4419,7 @@ function inspectEvent() {
     el("station").value = chosen;
     selectedMetric("anchor");
     jump(e.sample);
-    setView("rig");
+    setView(e.release ? "reach" : "rig");
   }
 }
 function anchorNames() {
@@ -4033,7 +4490,7 @@ function fitReach(target) {
   const focal = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
   let distance = 0;
   for (const x of [0, 100])
-    for (const z of [-22, 22])
+    for (const z of reachSpan)
       for (const y of [-run.depth_m, 3]) {
         const p = new THREE.Vector3(x, y, z).sub(target);
         const depth = p.dot(dir);
@@ -4182,7 +4639,8 @@ function focus() {
     return point(frame.boom[eventPoint.n]).add(
       new THREE.Vector3(0, run.assumptions.freeboard_m, 0),
     );
-  if (view === "reach") return new THREE.Vector3(50, -2, 0);
+  if (view === "reach")
+    return new THREE.Vector3(50, -2, (reachSpan[0] + reachSpan[1]) / 2);
   if (view === "bay") return new THREE.Vector3(50, 0, -150);
   if (view === "dive")
     return point(leg.bridle_lower[1])
@@ -4264,6 +4722,16 @@ function paint() {
   // Keep depth precision for distant shallows when the camera pulls back.
   const range = camera.position.distanceTo(controls.target);
   const near = clamp(0.012 * range, 0.025, 8);
+  // Keep the load sleeves about three pixels wide at any zoom.
+  const sleeve =
+    stress *
+    ((3.2 * range * Math.tan((camera.fov * Math.PI) / 360)) /
+      canvas.clientHeight);
+  if (Math.abs(sleeve - bold) > 0.1 * bold) {
+    bold = sleeve;
+    pose();
+  }
+  if (stress) loadKey();
   if (Math.abs(near - camera.near) > 0.05 * camera.near) {
     camera.near = near;
     camera.updateProjectionMatrix();
@@ -4276,6 +4744,7 @@ function paint() {
     t: frame.t_s,
     depthM: run.depth_m,
     levelled,
+    reach: reachSpan,
     immersed: under,
     wet: +(water !== 2),
     hidden: layers.hidden,
@@ -4306,8 +4775,12 @@ function paint() {
   if (range > 1200) legend.hidden = true;
   if (!legend.hidden)
     frame.lines.forEach((l, i) => {
-      const p = point(l.nodes[0]).project(camera);
+      const p = point(l.anchor_site || l.nodes[0]).project(camera);
       const btn = legend.children[i];
+      btn.classList.toggle("released", Boolean(l.anchor_site));
+      const share = stress ? strain(l).anchor : null;
+      btn.dataset.load = share == null ? "" : Math.round(100 * share) + "%";
+      btn.style.setProperty("--load", share == null ? "" : css(shade(share)));
       btn.style.left = (1 + p.x) * 50 + "%";
       btn.style.top = (1 - p.y) * 50 + "%";
       btn.setAttribute("aria-pressed", String(l.id === chosen));
@@ -4379,7 +4852,7 @@ function pose() {
   barrier?.update(frame, layers);
 }
 function siteNote(leg) {
-  const [x, y] = leg.nodes[0];
+  const [x, y] = leg.anchor_site || leg.nodes[0];
   const key = leg.id + run.depth_m + x + y;
   if (key === noted || !scenery) return;
   noted = key;
@@ -4527,7 +5000,20 @@ function bindProbe() {
   };
 }
 let series = [],
-  high = 0;
+  high = 0,
+  reachSpan = [-22, 22];
+function drift() {
+  // A released reach travels well beyond its anchors. Keep the whole path in the reach view.
+  let low = 22,
+    top = -22;
+  if (run.failure)
+    for (const f of run.frames)
+      for (const p of [f.boom[0], f.boom[f.boom.length >> 1], f.boom.at(-1)]) {
+        low = Math.min(low, p[1] - 2);
+        top = Math.max(top, p[1] + 2);
+      }
+  return [-Math.max(22, top), -Math.min(-22, low)];
+}
 function loadSeries() {
   series = selection();
   high = Math.max(...series);
@@ -4552,8 +5038,10 @@ function plot() {
   trace.width = width * ratio;
   trace.height = height * ratio;
   ctx.scale(ratio, ratio);
+  const level = referenceLoad();
+  const top = Math.max(high, level || 0, 1);
   const x = (i) => 3 + ((width - 6) * i) / (series.length - 1);
-  const y = (i) => height - 4 - ((height - 9) * series[i]) / Math.max(high, 1);
+  const y = (i) => height - 4 - ((height - 9) * series[i]) / top;
   ctx.strokeStyle = "#284957";
   ctx.lineWidth = 1;
   for (let k = 0; k <= 8; k++) {
@@ -4575,6 +5063,35 @@ function plot() {
   ctx.closePath();
   ctx.fillStyle = grad;
   ctx.fill();
+  if (level) {
+    const h = height - 4 - ((height - 9) * level) / top;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#ffc475";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(3, h);
+    ctx.lineTo(width - 3, h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ffc475";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(
+      kN(level) + " kN comparison",
+      width - 6,
+      h + (h < 16 ? 12 : -4),
+    );
+    ctx.textAlign = "left";
+  }
+  for (const r of run.failure?.releases || []) {
+    const own = r.line === chosen;
+    ctx.strokeStyle = own ? "#ff6247" : "#ff624766";
+    ctx.lineWidth = own ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x(r.t_s * run.fps), own ? 0 : height * 0.55);
+    ctx.lineTo(x(r.t_s * run.fps), height);
+    ctx.stroke();
+  }
   ctx.fillStyle = "#ffc475";
   ctx.beginPath();
   ctx.arc(x(peak), y(peak), 2.7, 0, Math.PI * 2);
@@ -4614,6 +5131,12 @@ function show(i) {
   siteNote(leg);
   el("rope").textContent = kN(leg.tension_N);
   el("timeText").textContent = kN(series[index]) + " kN";
+  [...el("releases").children].forEach((item, i) =>
+    item.classList.toggle(
+      "done",
+      releaseFrame(run.failure.releases[i]) < index,
+    ),
+  );
   if (!busy) {
     controls.update();
     paint();
@@ -4654,6 +5177,7 @@ function jump(i) {
 }
 function fallbackLink(id) {
   if (id === "swan-d-rig") return "barrier.html#t=6";
+  if (id.startsWith("release-")) return "limits.html#release";
   const pair = /^(.*)-(below|above)$/.exec(id);
   return pair
     ? "crossings/" + pair[1] + ".html#" + pair[2]
@@ -4665,7 +5189,9 @@ function pickCase(id) {
   const fallback =
     id === "swan-d-rig"
       ? "Play the cutaway in the film"
-      : "Open the Canvas replay";
+      : id.startsWith("release-")
+        ? "See the release sequence"
+        : "Open the Canvas replay";
   el("loading").querySelector("a").textContent = fallback + " ↗";
   el("canvas-link").textContent = fallback;
   el("case").value = id;
@@ -4709,6 +5235,8 @@ async function acceptBarrierCase(id, data) {
     sea?.dispose();
     sea = null;
     run = next;
+    reachSpan = drift();
+    if (!customLoad) stress = Boolean(next.failure);
     el("station").replaceChildren();
     frame = run.frames[0];
     const ids = frame.lines.map((l) => l.id);
@@ -4752,6 +5280,7 @@ async function acceptBarrierCase(id, data) {
     // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
     if (!(initializing && query.has("level"))) levelled = !run.route;
     el("level").checked = levelled;
+    colourLoads(stress);
     anchor = null;
     measuring = false;
     eventControls();
@@ -4759,7 +5288,11 @@ async function acceptBarrierCase(id, data) {
     const q = initializing ? query : new URLSearchParams();
     index = 0;
     selectedMetric(
-      Object.hasOwn(metrics, q.get("metric")) ? q.get("metric") : metric,
+      Object.hasOwn(metrics, q.get("metric"))
+        ? q.get("metric")
+        : run.failure
+          ? "anchor"
+          : metric,
     );
     const asked = Number(q.get("frame"));
     const hero =
@@ -4767,12 +5300,18 @@ async function acceptBarrierCase(id, data) {
         ? 89
         : run.peak_240hz_line
           ? Math.round((run.peak_240hz_time_s - run.excerpt_start_s) * run.fps)
-          : peak;
+          : run.failure
+            ? 0
+            : peak;
     show(q.has("frame") && Number.isInteger(asked) ? asked : hero);
     // Size the camera after the weather row and event controls finish layout.
     resize();
     setView(
-      Object.hasOwn(positions, q.get("view")) ? q.get("view") : view,
+      Object.hasOwn(positions, q.get("view"))
+        ? q.get("view")
+        : run.failure
+          ? "reach"
+          : view,
       true,
       q.get("measure") === "1",
     );
@@ -4840,6 +5379,10 @@ function viewLink() {
     colored: +layers.colored,
     show: optional.filter((id) => !layers.hidden.has(id)),
     level: +levelled,
+    load: +stress,
+    ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
+      ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),
+    }),
   }))
     url.searchParams.set(k, v);
   return url.href;
@@ -5047,6 +5590,12 @@ function syncLayers() {
   el("colored").checked = layers.colored;
   el("surface-water").checked = water !== 2;
   el("level").checked = levelled;
+  el("loads").checked = stress;
+  el("limit-rows").hidden = !stress;
+  for (const input of document.querySelectorAll("[data-limit]"))
+    input.value = limits[input.dataset.limit]
+      ? +(limits[input.dataset.limit] / 1000).toFixed(2)
+      : "";
   for (const input of layerInputs) {
     const id = input.dataset.part;
     input.disabled = id === "rafts" && (!canShowRafts() || water !== 1);
@@ -5087,8 +5636,15 @@ function bindLayers() {
     }
   }
   el("layer-checks").onchange = (e) => {
-    const { id, checked, dataset } = e.target;
-    if (id === "solo") layers.solo = checked;
+    const { id, checked, dataset, value } = e.target;
+    if (dataset.limit) {
+      limits[dataset.limit] = value > 0 ? 1000 * value : null;
+      plot();
+    } else if (id === "loads") {
+      colourLoads(checked);
+      customLoad = true;
+      plot();
+    } else if (id === "solo") layers.solo = checked;
     else if (id === "colored") {
       layers.colored = checked;
       customColor = true;

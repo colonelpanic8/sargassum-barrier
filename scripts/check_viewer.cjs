@@ -156,6 +156,14 @@ async function whole(page) {
     state.seam.every((v) => Math.abs(v) < 0.011),
     "The section left the route",
   );
+  await page.click("#layers");
+  await page.check("#loads");
+  assert.match(
+    await page.locator("#load-worst").textContent(),
+    /^(O\d\d leg|O\d anchor) · \d+% of 58\.84 kN$/,
+  );
+  await page.uncheck("#loads");
+  await page.click("#close-layers");
   await page.selectOption("#case", "case1");
   await page.waitForFunction(() => run.case === "case1" && !barrier);
   assert(await page.isChecked("#level"));
@@ -238,6 +246,72 @@ async function reach(page) {
   }
 }
 
+async function release(page) {
+  await open(
+    page,
+    pathToFileURL("reports/three.html").href + "?case=release-current",
+  );
+  const steps = page.locator("#releases button");
+  assert.equal(await steps.count(), 6);
+  assert.equal(await page.locator("#anchors .released").count(), 0);
+  // A release replay opens with every held member coloured by its share of the comparison load.
+  const key = page.locator("#load-worst");
+  await page.evaluate(() => jump(releaseFrame(run.failure.releases[0])));
+  assert.match(
+    await key.textContent(),
+    /^O3 anchor · (9\d|100)% of 58\.84 kN$/,
+  );
+  assert.equal(
+    await page.locator('#anchors button[data-load$="%"]').count(),
+    6,
+  );
+  const link = new URL(await page.evaluate(() => viewLink()));
+  assert.equal(link.searchParams.get("load"), "1");
+  assert.equal(link.searchParams.has("ref"), false);
+  await page.click("#layers");
+  await page.fill('[data-limit="tie"]', "30");
+  await page.press('[data-limit="tie"]', "Tab");
+  assert.match(await key.textContent(), /^O3 upper tie · 1\d\d% of 30\.00 kN$/);
+  assert.equal(
+    new URL(await page.evaluate(() => viewLink())).searchParams.get("ref"),
+    "58.8399,156.9064,0,30",
+  );
+  await page.fill('[data-limit="tie"]', "");
+  await page.press('[data-limit="tie"]', "Tab");
+  await page.uncheck("#loads");
+  assert.equal(await page.locator("#load-key").isHidden(), true);
+  assert.equal(await page.evaluate(() => layers.gauge), null);
+  await page.check("#loads");
+  await page.click("#close-layers");
+  // The last entry is the inshore leg, after every offshore anchor has let go.
+  await steps.last().click();
+  const state = await page.evaluate(() => ({
+    leg: chosen,
+    metric,
+    loose: frame.lines.filter((l) => l.anchor_site).map((l) => l.id),
+    time: frame.t_s,
+    last: run.failure.releases.at(-1),
+  }));
+  assert.equal(state.leg, "I1");
+  assert.equal(state.metric, "anchor");
+  assert(state.time <= state.last.t_s && state.last.t_s - state.time < 1 / 24);
+  assert.deepEqual(state.loose, ["O1", "O2", "O3", "O4", "O5"]);
+  assert.equal(await page.locator("#anchors .released").count(), 5);
+  assert.equal(await page.locator("#releases .done").count(), 5);
+  await page.evaluate(() => jump(index + 1));
+  assert.equal(await page.locator("#anchors .released").count(), 6);
+  assert.equal(await page.locator("#releases .done").count(), 6);
+  assert.match(
+    await key.textContent(),
+    /^Net ropes · \d+% of 156\.91 kN · 6 released$/,
+  );
+  for (const station of await page.locator("#anchors button").all())
+    await station.click({ trial: true, timeout: 8000 });
+  console.log(
+    "Release sequence replays, colours loads and marks each bed fitting.",
+  );
+}
+
 async function main() {
   const browser = await chromium.launch({
     channel: "chromium",
@@ -270,6 +344,7 @@ async function main() {
         await desktop(page);
         await bay(page);
         await whole(page);
+        await release(page);
       }
       await page.close();
     }

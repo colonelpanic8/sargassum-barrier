@@ -23,8 +23,12 @@ def local_files(tmp_path, monkeypatch):
     (tmp_path / "route.js").write_text("function createRoute(){}")
     (tmp_path / "sea.js").write_text("function ocean(){}")
     (tmp_path / "viewer.js").write_text('const text = "__THREE_CATALOG__";')
+    save(
+        tmp_path / "data/limits.json",
+        dict(references=dict(anchor=dict(level_N=50), axial=dict(level_N=120))),
+    )
     (tmp_path / "viewer.html").write_text(
-        "<script>const menu = __THREE_CATALOG__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
+        "<script>const menu = __THREE_CATALOG__;\nconst limits = __THREE_LIMITS__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
     )
 
 
@@ -87,6 +91,7 @@ def test_cli_only_embeds_metadata_and_preserves_unrelated_assets(monkeypatch):
     assert "function ocean(){}" in page
     assert r"const pattern = /\d/;" in page
     assert 'const text = "__THREE_CATALOG__";' in page
+    assert 'const limits = {"anchor":50,"net":120};' in page
     script = (directory / "case1.js").read_text()
     call = re.fullmatch(r"acceptBarrierCase\((.*)\);\n", script)
     assert call

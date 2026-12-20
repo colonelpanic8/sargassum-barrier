@@ -28,6 +28,119 @@ const layers = {
     : query.get("view") !== "surface",
 };
 let customColor = query.has("colored");
+// Comparison loads in newtons. The rope and ties have none on record.
+const usual = {
+  ...JSON.parse(el("comparison-loads").textContent),
+  rope: null,
+  tie: null,
+};
+const limits = { ...usual };
+(query.get("ref") || "").split(",").forEach((text, i) => {
+  const key = Object.keys(limits)[i];
+  if (key && text !== "") limits[key] = text > 0 ? 1000 * text : null;
+});
+let stress = query.get("load") === "1",
+  customLoad = query.has("load"),
+  bold = 0;
+const shades = [
+  [0, 0x2fb8ac],
+  [0.5, 0xe9d758],
+  [0.8, 0xff8a2b],
+  [1, 0xff2e3b],
+];
+const over = 0xff4dff;
+function shade(share) {
+  if (share >= 1) return over;
+  const u = clamp(Math.round(48 * share), 0, 47) / 48;
+  const k = shades.findIndex(([stop]) => u < stop);
+  const [u0, low] = shades[k - 1],
+    [u1, top] = shades[k];
+  const mix = (shift) =>
+    Math.round(
+      ((low >> shift) & 255) +
+        ((((top >> shift) & 255) - ((low >> shift) & 255)) * (u - u0)) /
+          (u1 - u0),
+    ) << shift;
+  return mix(16) | mix(8) | mix(0);
+}
+const css = (hex) => "#" + hex.toString(16).padStart(6, "0");
+// A released leg has no anchor share. Without its own load the rope follows the anchor.
+function strain(line) {
+  const held =
+    !line.anchor_site && limits.anchor ? line.anchor_N / limits.anchor : null;
+  const tie = (force) => (limits.tie ? force / limits.tie : null);
+  return {
+    anchor: held,
+    rope: limits.rope ? line.tension_N / limits.rope : held,
+    upper: tie(line.bridle_upper_N),
+    lower: tie(line.bridle_lower_N),
+  };
+}
+const gauge = {
+  color: shade,
+  of: strain,
+  // A negative radius marks a member with its own drawn shape, sleeved only from afar.
+  width: (radius, share) =>
+    (radius < 0 ? (bold > -radius ? bold : 0) : Math.max(1.3 * radius, bold)) *
+    (share >= 1 ? 1.5 : 1),
+  // A whole-route leg saves only its rope tension, within 1% of the anchor pull.
+  leg: (line) =>
+    limits.rope || limits.anchor
+      ? line.tension_N / (limits.rope || limits.anchor)
+      : null,
+  get net() {
+    return limits.net && frame.max_net_axial_N != null
+      ? frame.max_net_axial_N / limits.net
+      : null;
+  },
+};
+function colourLoads(on) {
+  stress = on;
+  layers.gauge = on ? gauge : null;
+  el("load-key").hidden = !on;
+  el("anchors").classList.toggle("loads", on);
+}
+function highest() {
+  let top = null;
+  const note = (share, name, limit) => {
+    if (share != null && !(top?.share >= share)) top = { share, name, limit };
+  };
+  for (const l of frame.lines) {
+    const s = strain(l);
+    note(s.anchor, l.id + " anchor", limits.anchor);
+    if (limits.rope) note(s.rope, l.id + " rope", limits.rope);
+    note(s.upper, l.id + " upper tie", limits.tie);
+    note(s.lower, l.id + " lower tie", limits.tie);
+  }
+  for (const [k, leg] of (frame.route?.lines || []).entries())
+    note(
+      gauge.leg(leg),
+      run.route.other_legs[k] + " leg",
+      limits.rope || limits.anchor,
+    );
+  note(gauge.net, "Net ropes", limits.net);
+  return top;
+}
+function loadKey() {
+  const tabs = document.querySelector(".tabs");
+  const key = el("load-key");
+  key.style.top = tabs.offsetTop + tabs.offsetHeight + 8 + "px";
+  key.style.left = tabs.offsetLeft + "px";
+  const top = highest();
+  const loose = frame.lines.filter((l) => l.anchor_site).length;
+  el("load-worst").textContent = top
+    ? top.name +
+      " · " +
+      Math.round(100 * top.share) +
+      "% of " +
+      kN(top.limit) +
+      " kN" +
+      (loose ? " · " + loose + " released" : "")
+    : loose
+      ? "All " + loose + " anchors released"
+      : "No comparison load entered";
+  el("load-worst").classList.toggle("over", top?.share >= 1);
+}
 let customWater = query.has("water");
 const clamp = (a, lo, hi) => Math.max(lo, Math.min(a, hi));
 const kN = (f) => (f / 1000).toFixed(2);
@@ -114,8 +227,42 @@ function freeboardAt(f, n) {
     w.amplitude_m * Math.cos(w.k_rad_m * y - w.omega_rad_s * f.t_s)
   );
 }
+// The last saved frame with the chain still attached.
+const releaseFrame = (r) => Math.floor(r.t_s * run.fps + 1e-6);
+function referenceLoad() {
+  const own =
+    metric === "anchor"
+      ? limits.anchor
+      : metric === "rope"
+        ? limits.rope
+        : limits.tie;
+  if (stress && own) return own;
+  if (metric !== "anchor") return null;
+  if (run.failure) return run.failure.anchor_N;
+  return run.crossing?.metric === "anchor" ? run.crossing.reference : null;
+}
 function findEvent() {
   const e = run.crossing;
+  if (run.failure) {
+    const all = run.failure.releases,
+      r = all[0];
+    const flags = run.failure.wave_flags;
+    return {
+      n: frame.lines.findIndex((l) => l.id === r.line),
+      sample: releaseFrame(r),
+      release: true,
+      label: r.line + " anchor lets go · " + kN(r.resultant_N) + " kN",
+      detail:
+        "What-if at " +
+        clock(r.t_s) +
+        " · " +
+        all.length +
+        " of " +
+        frame.lines.length +
+        " released in this clip" +
+        (flags?.beyond_breaking ? " · Past breaking estimate" : ""),
+    };
+  }
   if (e) {
     const n = e.locations[e.index];
     const sample = Math.round((e.index * run.fps) / e.hz);
@@ -160,9 +307,50 @@ function findEvent() {
       "Station " + frame.boom[spot][0] + " m · Sampled at " + run.fps + " Hz",
   };
 }
+function releaseList() {
+  const list = el("releases");
+  list.replaceChildren();
+  for (const r of run.failure?.releases || []) {
+    const item = document.createElement("li");
+    const btn = document.createElement("button");
+    btn.textContent = clock(r.t_s) + " · " + r.line;
+    const load = document.createElement("small");
+    load.textContent = " · " + kN(r.resultant_N) + " kN";
+    btn.append(load);
+    btn.title = "Show " + r.line + " as its anchor lets go";
+    btn.onclick = () => {
+      if (busy) return;
+      chosen = r.line;
+      el("station").value = chosen;
+      selectedMetric("anchor");
+      anchor = null;
+      setView(view, false);
+      jump(releaseFrame(r));
+    };
+    item.append(btn);
+    list.append(item);
+  }
+  list.hidden = !list.children.length;
+  const text = el("scope");
+  text.dataset.usual ??= text.textContent;
+  text.textContent = run.failure
+    ? "What-if only. Each anchor lets go at an assumed, unverified " +
+      kN(run.failure.anchor_N) +
+      " kN. The ends of this reach are free. Neighbouring sections neither hold it nor take up its load."
+    : text.dataset.usual;
+}
+function partnerCase() {
+  const name = /^release-(.*)$/.exec(preset)?.[1];
+  for (const id of name ? ["anchor-" + name + "-above", name] : [])
+    if (Object.hasOwn(catalog, id)) return id;
+}
 function eventControls() {
   eventPoint = findEvent();
   el("event").hidden = !eventPoint;
+  releaseList();
+  const replay = "release-" + /^anchor-(.*)-above$/.exec(preset)?.[1];
+  el("release").hidden = !Object.hasOwn(catalog, replay);
+  el("release").href = "three.html?case=" + encodeURIComponent(replay);
   if (!eventPoint) return;
   el("eventName").textContent = eventPoint.label;
   el("eventDetails").textContent = eventPoint.detail;
@@ -178,6 +366,10 @@ function eventControls() {
     el("other").textContent = (upper ? "Last below" : "First crossing") + " ↗";
     if (eventPoint.dip)
       el("other").textContent = (upper ? "Last clear" : "First dip") + " ↗";
+  } else if (run.failure && partnerCase()) {
+    el("other").href =
+      "three.html?case=" + encodeURIComponent(partnerCase()) + "&event=1";
+    el("other").textContent = "Same weather, anchors held ↗";
   } else el("other").href = "#";
 }
 function inspectEvent() {
@@ -192,7 +384,7 @@ function inspectEvent() {
     el("station").value = chosen;
     selectedMetric("anchor");
     jump(e.sample);
-    setView("rig");
+    setView(e.release ? "reach" : "rig");
   }
 }
 function anchorNames() {
@@ -263,7 +455,7 @@ function fitReach(target) {
   const focal = h / (2 * Math.tan((camera.fov * Math.PI) / 360));
   let distance = 0;
   for (const x of [0, 100])
-    for (const z of [-22, 22])
+    for (const z of reachSpan)
       for (const y of [-run.depth_m, 3]) {
         const p = new THREE.Vector3(x, y, z).sub(target);
         const depth = p.dot(dir);
@@ -412,7 +604,8 @@ function focus() {
     return point(frame.boom[eventPoint.n]).add(
       new THREE.Vector3(0, run.assumptions.freeboard_m, 0),
     );
-  if (view === "reach") return new THREE.Vector3(50, -2, 0);
+  if (view === "reach")
+    return new THREE.Vector3(50, -2, (reachSpan[0] + reachSpan[1]) / 2);
   if (view === "bay") return new THREE.Vector3(50, 0, -150);
   if (view === "dive")
     return point(leg.bridle_lower[1])
@@ -494,6 +687,16 @@ function paint() {
   // Keep depth precision for distant shallows when the camera pulls back.
   const range = camera.position.distanceTo(controls.target);
   const near = clamp(0.012 * range, 0.025, 8);
+  // Keep the load sleeves about three pixels wide at any zoom.
+  const sleeve =
+    stress *
+    ((3.2 * range * Math.tan((camera.fov * Math.PI) / 360)) /
+      canvas.clientHeight);
+  if (Math.abs(sleeve - bold) > 0.1 * bold) {
+    bold = sleeve;
+    pose();
+  }
+  if (stress) loadKey();
   if (Math.abs(near - camera.near) > 0.05 * camera.near) {
     camera.near = near;
     camera.updateProjectionMatrix();
@@ -506,6 +709,7 @@ function paint() {
     t: frame.t_s,
     depthM: run.depth_m,
     levelled,
+    reach: reachSpan,
     immersed: under,
     wet: +(water !== 2),
     hidden: layers.hidden,
@@ -536,8 +740,12 @@ function paint() {
   if (range > 1200) legend.hidden = true;
   if (!legend.hidden)
     frame.lines.forEach((l, i) => {
-      const p = point(l.nodes[0]).project(camera);
+      const p = point(l.anchor_site || l.nodes[0]).project(camera);
       const btn = legend.children[i];
+      btn.classList.toggle("released", Boolean(l.anchor_site));
+      const share = stress ? strain(l).anchor : null;
+      btn.dataset.load = share == null ? "" : Math.round(100 * share) + "%";
+      btn.style.setProperty("--load", share == null ? "" : css(shade(share)));
       btn.style.left = (1 + p.x) * 50 + "%";
       btn.style.top = (1 - p.y) * 50 + "%";
       btn.setAttribute("aria-pressed", String(l.id === chosen));
@@ -609,7 +817,7 @@ function pose() {
   barrier?.update(frame, layers);
 }
 function siteNote(leg) {
-  const [x, y] = leg.nodes[0];
+  const [x, y] = leg.anchor_site || leg.nodes[0];
   const key = leg.id + run.depth_m + x + y;
   if (key === noted || !scenery) return;
   noted = key;
@@ -757,7 +965,20 @@ function bindProbe() {
   };
 }
 let series = [],
-  high = 0;
+  high = 0,
+  reachSpan = [-22, 22];
+function drift() {
+  // A released reach travels well beyond its anchors. Keep the whole path in the reach view.
+  let low = 22,
+    top = -22;
+  if (run.failure)
+    for (const f of run.frames)
+      for (const p of [f.boom[0], f.boom[f.boom.length >> 1], f.boom.at(-1)]) {
+        low = Math.min(low, p[1] - 2);
+        top = Math.max(top, p[1] + 2);
+      }
+  return [-Math.max(22, top), -Math.min(-22, low)];
+}
 function loadSeries() {
   series = selection();
   high = Math.max(...series);
@@ -782,8 +1003,10 @@ function plot() {
   trace.width = width * ratio;
   trace.height = height * ratio;
   ctx.scale(ratio, ratio);
+  const level = referenceLoad();
+  const top = Math.max(high, level || 0, 1);
   const x = (i) => 3 + ((width - 6) * i) / (series.length - 1);
-  const y = (i) => height - 4 - ((height - 9) * series[i]) / Math.max(high, 1);
+  const y = (i) => height - 4 - ((height - 9) * series[i]) / top;
   ctx.strokeStyle = "#284957";
   ctx.lineWidth = 1;
   for (let k = 0; k <= 8; k++) {
@@ -805,6 +1028,35 @@ function plot() {
   ctx.closePath();
   ctx.fillStyle = grad;
   ctx.fill();
+  if (level) {
+    const h = height - 4 - ((height - 9) * level) / top;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = "#ffc475";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(3, h);
+    ctx.lineTo(width - 3, h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#ffc475";
+    ctx.font = "10px system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(
+      kN(level) + " kN comparison",
+      width - 6,
+      h + (h < 16 ? 12 : -4),
+    );
+    ctx.textAlign = "left";
+  }
+  for (const r of run.failure?.releases || []) {
+    const own = r.line === chosen;
+    ctx.strokeStyle = own ? "#ff6247" : "#ff624766";
+    ctx.lineWidth = own ? 2 : 1;
+    ctx.beginPath();
+    ctx.moveTo(x(r.t_s * run.fps), own ? 0 : height * 0.55);
+    ctx.lineTo(x(r.t_s * run.fps), height);
+    ctx.stroke();
+  }
   ctx.fillStyle = "#ffc475";
   ctx.beginPath();
   ctx.arc(x(peak), y(peak), 2.7, 0, Math.PI * 2);
@@ -844,6 +1096,12 @@ function show(i) {
   siteNote(leg);
   el("rope").textContent = kN(leg.tension_N);
   el("timeText").textContent = kN(series[index]) + " kN";
+  [...el("releases").children].forEach((item, i) =>
+    item.classList.toggle(
+      "done",
+      releaseFrame(run.failure.releases[i]) < index,
+    ),
+  );
   if (!busy) {
     controls.update();
     paint();
@@ -884,6 +1142,7 @@ function jump(i) {
 }
 function fallbackLink(id) {
   if (id === "swan-d-rig") return "barrier.html#t=6";
+  if (id.startsWith("release-")) return "limits.html#release";
   const pair = /^(.*)-(below|above)$/.exec(id);
   return pair
     ? "crossings/" + pair[1] + ".html#" + pair[2]
@@ -895,7 +1154,9 @@ function pickCase(id) {
   const fallback =
     id === "swan-d-rig"
       ? "Play the cutaway in the film"
-      : "Open the Canvas replay";
+      : id.startsWith("release-")
+        ? "See the release sequence"
+        : "Open the Canvas replay";
   el("loading").querySelector("a").textContent = fallback + " ↗";
   el("canvas-link").textContent = fallback;
   el("case").value = id;
@@ -939,6 +1200,8 @@ async function acceptBarrierCase(id, data) {
     sea?.dispose();
     sea = null;
     run = next;
+    reachSpan = drift();
+    if (!customLoad) stress = Boolean(next.failure);
     el("station").replaceChildren();
     frame = run.frames[0];
     const ids = frame.lines.map((l) => l.id);
@@ -982,6 +1245,7 @@ async function acceptBarrierCase(id, data) {
     // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
     if (!(initializing && query.has("level"))) levelled = !run.route;
     el("level").checked = levelled;
+    colourLoads(stress);
     anchor = null;
     measuring = false;
     eventControls();
@@ -989,7 +1253,11 @@ async function acceptBarrierCase(id, data) {
     const q = initializing ? query : new URLSearchParams();
     index = 0;
     selectedMetric(
-      Object.hasOwn(metrics, q.get("metric")) ? q.get("metric") : metric,
+      Object.hasOwn(metrics, q.get("metric"))
+        ? q.get("metric")
+        : run.failure
+          ? "anchor"
+          : metric,
     );
     const asked = Number(q.get("frame"));
     const hero =
@@ -997,12 +1265,18 @@ async function acceptBarrierCase(id, data) {
         ? 89
         : run.peak_240hz_line
           ? Math.round((run.peak_240hz_time_s - run.excerpt_start_s) * run.fps)
-          : peak;
+          : run.failure
+            ? 0
+            : peak;
     show(q.has("frame") && Number.isInteger(asked) ? asked : hero);
     // Size the camera after the weather row and event controls finish layout.
     resize();
     setView(
-      Object.hasOwn(positions, q.get("view")) ? q.get("view") : view,
+      Object.hasOwn(positions, q.get("view"))
+        ? q.get("view")
+        : run.failure
+          ? "reach"
+          : view,
       true,
       q.get("measure") === "1",
     );
@@ -1070,6 +1344,10 @@ function viewLink() {
     colored: +layers.colored,
     show: optional.filter((id) => !layers.hidden.has(id)),
     level: +levelled,
+    load: +stress,
+    ...(Object.keys(limits).some((k) => limits[k] !== usual[k]) && {
+      ref: Object.values(limits).map((n) => +(n / 1000).toFixed(4)),
+    }),
   }))
     url.searchParams.set(k, v);
   return url.href;
@@ -1277,6 +1555,12 @@ function syncLayers() {
   el("colored").checked = layers.colored;
   el("surface-water").checked = water !== 2;
   el("level").checked = levelled;
+  el("loads").checked = stress;
+  el("limit-rows").hidden = !stress;
+  for (const input of document.querySelectorAll("[data-limit]"))
+    input.value = limits[input.dataset.limit]
+      ? +(limits[input.dataset.limit] / 1000).toFixed(2)
+      : "";
   for (const input of layerInputs) {
     const id = input.dataset.part;
     input.disabled = id === "rafts" && (!canShowRafts() || water !== 1);
@@ -1317,8 +1601,15 @@ function bindLayers() {
     }
   }
   el("layer-checks").onchange = (e) => {
-    const { id, checked, dataset } = e.target;
-    if (id === "solo") layers.solo = checked;
+    const { id, checked, dataset, value } = e.target;
+    if (dataset.limit) {
+      limits[dataset.limit] = value > 0 ? 1000 * value : null;
+      plot();
+    } else if (id === "loads") {
+      colourLoads(checked);
+      customLoad = true;
+      plot();
+    } else if (id === "solo") layers.solo = checked;
     else if (id === "colored") {
       layers.colored = checked;
       customColor = true;

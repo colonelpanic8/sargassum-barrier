@@ -205,6 +205,25 @@ function createAssembly(scene, run, model) {
   );
   const eyeGeometry = new T.TorusGeometry(0.08, 0.018, 7, 18);
   const anchorRing = batch("anchors", "Bed eyes", eyeGeometry, hardware, legs);
+  // Unlit sleeves colour each member by its share of a comparison load.
+  const glow = new T.MeshBasicMaterial({ toneMapped: false, fog: false });
+  const sleeves = batch(
+    "loads",
+    "Load colours",
+    tube,
+    glow,
+    3 * legs +
+      2 * (first.boom.length - 1) +
+      first.lines.reduce((n, l) => n + l.nodes.length - 1, 0),
+  );
+  let loads = null;
+  function sleeve(share, a, b, radius, offset = 0) {
+    const r = share == null ? 0 : loads.width(radius, share);
+    if (!r) return;
+    const mark = cursor;
+    segment(sleeves, loads.color(share), a, b, r, offset);
+    cursor = mark;
+  }
   const twists = new T.Quaternion();
   function place(mesh, hex, x, y, z, sx = 1, sy = 1, sz = 1, q = identity) {
     matrix.compose(position.set(x, y, z), q, size.set(sx, sy, sz));
@@ -278,27 +297,51 @@ function createAssembly(scene, run, model) {
 
   function mooring(line, highlighted) {
     const { nodes, chain_end: cut, bridle_upper: hi, bridle_lower: lo } = line;
+    // A released leg keeps its bed fitting where the chain let go.
+    const site = line.anchor_site;
+    const share = loads?.of(line);
+    // Load colours keep red for the scale, so a loose leg turns grey.
+    const loose = site ? (loads ? 0x9aa5b1 : 0xff6247) : 0;
+    const tint = (kind, hex) =>
+      share?.[kind] == null ? hex : loads.color(share[kind]);
     const p = lo[1];
     for (const part of marker) place(part, 0xffffff, p[0], p[2], -p[1]);
     const radius = spec.bridle.diameter_m / 2;
-    segment(upper, highlighted ? 0xffd04a : 0xfe711b, ...hi, radius);
-    segment(lower, highlighted ? 0x6cffdd : 0xfe711b, ...lo, radius);
+    if (upper.visible) sleeve(share?.upper, ...hi, radius);
+    if (lower.visible) sleeve(share?.lower, ...lo, radius);
+    segment(
+      upper,
+      tint("upper", highlighted ? 0xffd04a : 0xfe711b),
+      ...hi,
+      radius,
+    );
+    segment(
+      lower,
+      tint("lower", highlighted ? 0x6cffdd : 0xfe711b),
+      ...lo,
+      radius,
+    );
     for (let j = 1; j < nodes.length; j++) {
-      if (j <= cut)
+      if (j <= cut) {
+        if (links.visible)
+          sleeve(share?.anchor, nodes[j - 1], nodes[j], -1.5 * linkRadius);
         segment(
           links,
-          highlighted ? 0x8cd1ff : 0x50505a,
+          tint("anchor", loose || (highlighted ? 0x8cd1ff : 0x50505a)),
           nodes[j - 1],
           nodes[j],
         );
-      else
+      } else {
+        if (moorings.visible)
+          sleeve(share?.rope, nodes[j - 1], nodes[j], spec.rope.diameter_m / 2);
         segment(
           moorings,
-          highlighted ? 0xffefce : 0xaf9567,
+          tint("rope", loose || (highlighted ? 0xffefce : 0xaf9567)),
           nodes[j - 1],
           nodes[j],
           spec.rope.diameter_m / 2,
         );
+      }
     }
     place(
       shackle,
@@ -310,10 +353,10 @@ function createAssembly(scene, run, model) {
       0.065,
       0.038,
     );
-    const [x, y, z] = nodes[0];
+    const [x, y, z] = site || nodes[0];
     place(
       anchor,
-      highlighted ? 0x8cd1ff : 0x748998,
+      site ? 0xff6247 : tint("anchor", highlighted ? 0x8cd1ff : 0x748998),
       x,
       z + 0.016,
       -y,
@@ -322,22 +365,27 @@ function createAssembly(scene, run, model) {
       0.13,
     );
     place(anchor, 0x252633, x, z + 0.044, -y, 0.065, 0.043, 0.065);
-    place(anchorRing, 0xc1cbd1, x, z + 0.084, -y);
+    place(anchorRing, 0xc1cbd1, nodes[0][0], nodes[0][2] + 0.084, -nodes[0][1]);
   }
   function update(
     frame,
     selectedID,
-    { hidden = new Set(), solo = false, colored = true } = {},
+    { hidden = new Set(), solo = false, colored = true, gauge: next } = {},
   ) {
     cursor = 0;
+    loads = next || null;
     for (const obj of [...batches, ...model.parts])
       obj.visible = !hidden.has(obj.userData.layer);
     for (const mesh of batches) mesh.count = 0;
     for (const [i, p] of frame.boom.entries()) {
       model.bones[i].position.set(p[0], p[2], -p[1]);
       if (i && !hidden.has("edge")) {
-        segment(null, 0xf53806, frame.boom[i - 1], p, 0, 0.49);
-        segment(null, 0x29232a, frame.boom[i - 1], p, 0, -0.984);
+        const pull = loads?.net;
+        const edge = (hex) => (pull == null ? hex : loads.color(pull));
+        for (const height of pull == null ? [] : [0.49, -0.984])
+          sleeve(pull, frame.boom[i - 1], p, 0.012, height);
+        segment(null, edge(0xf53806), frame.boom[i - 1], p, 0, 0.49);
+        segment(null, edge(0x29232a), frame.boom[i - 1], p, 0, -0.984);
       }
     }
     for (const line of frame.lines)
@@ -359,6 +407,7 @@ function createAssembly(scene, run, model) {
       lines.material,
       hardware,
       cord,
+      glow,
       tube,
       linkGeometry,
       eyeGeometry,

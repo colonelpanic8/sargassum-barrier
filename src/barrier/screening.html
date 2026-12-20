@@ -805,6 +805,7 @@
       Each row varies one condition or a group of conditions. Select a row to
       inspect every simulated point. The two endpoints are adjacent tested
       values. Other combinations can cross earlier.
+      <a href="#release">See what follows if an anchor lets go ↘</a>
     </p>
     <div class="controls">
       <label>Component<select id="metric"></select></label>
@@ -926,8 +927,42 @@
       or location.
     </p>
   </section>
+  <section id="release" hidden>
+    <div class="number">04 &nbsp; / &nbsp; What-if</div>
+    <div class="titlebar">
+      <h2>If an anchor let go at the comparison load</h2>
+      <a href="three.html?case=release-current">Watch one in 3D ↗</a>
+    </div>
+    <p>
+      These runs repeat each anchor-load crossing with one added rule. An anchor
+      releases its chain the moment its pull reaches the comparison load, and
+      the calculation continues. The load is an unverified estimate, so the
+      sequence shows how the modelled reach sheds load and not when the
+      installed barrier would fail.
+    </p>
+    <div class="scroll">
+      <table id="releases">
+        <thead>
+          <tr>
+            <th>Weather</th>
+            <th>First release</th>
+            <th>Then</th>
+            <th>Outcome in the clip</th>
+            <th>Replay</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note">
+      Times are seconds into each clip. The ends of the 100 m reach are free, so
+      neighbouring sections neither restrain it nor inherit its load. A loose
+      chain drags without seabed friction. Ropes, bridles, the net and the buoys
+      cannot break in this calculation.
+    </p>
+  </section>
   <section id="archive">
-    <div class="number">04 &nbsp; / &nbsp; Audit the cases</div>
+    <div class="number">05 &nbsp; / &nbsp; Audit the cases</div>
     <h2>All inputs and results</h2>
     <p>
       Reference crossings are conditional on the chosen direction, period and
@@ -1679,6 +1714,47 @@
       el("minsummary").textContent =
         "Least severe combinations in the original search · " +
         data.minimal.length;
+      el("release").hidden = !data.releases.length;
+      table(
+        "releases",
+        data.releases.map((r) => {
+          const [line, t, pull] = r.events[0];
+          const later = new Map();
+          for (const [id, s] of r.events.slice(1))
+            later.set(s, [...(later.get(s) || []), id]);
+          const last = r.events.at(-1)[1];
+          const all = r.events.length === 6;
+          return tr([
+            r.title +
+              (r.directional
+                ? "<small>Half-hour sea, from " +
+                  fmt(r.start, 0) +
+                  " s into the record</small>"
+                : "") +
+              (r.breaking
+                ? '<small class="warm">Past breaking estimate</small>'
+                : ""),
+            line + " at " + fmt(t, 2) + " s<small>" + kn(pull) + " kN</small>",
+            [...later]
+              .map(([s, ids]) => ids.join(", ") + " at " + fmt(s, 2) + " s")
+              .join("<br />") || "—",
+            (all
+              ? "All six let go. The reach ends " +
+                fmt(r.surge, 0) +
+                " m from its line."
+              : r.events.length +
+                " of 6 let go. The rest held for the next " +
+                fmt(r.seconds - last, 0) +
+                " s.") +
+              "<small>Net tension up to " +
+              kn(r.axial, 1) +
+              " kN, " +
+              pct(r.axial / data.levels.axial).replace(/\.\d+/, "") +
+              " of the rope comparison</small>",
+            '<a href="three.html?case=' + r.name + '">3D ↗</a>',
+          ]);
+        }),
+      );
       table(
         "minimal",
         data.minimal.map((r) =>

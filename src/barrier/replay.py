@@ -58,7 +58,10 @@ def _check_rig(line: dict, posts: dict, cfg: dict, where: str) -> None:
 
 
 def _read_case(path: Path) -> dict:
-    case = json.loads(path.read_text())
+    return _check_case(json.loads(path.read_text()), path)
+
+
+def _check_case(case: dict, path: Path) -> dict:
     wave = case.get("wave", {})
     if wave.get("kind") == "directional":
         components = wave.get("components")

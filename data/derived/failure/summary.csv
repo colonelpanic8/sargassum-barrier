@@ -1,0 +1,12 @@
+scenario,title,height_m,period_s,current_mps,wind_mps,blocked_fraction,directional,beyond_breaking,release_N,armed_s,record_start_s,clip_s,released,peak_axial_N,peak_rope_N,final_surge_m
+release-b-43,Sea B · 43 · first release,2.0,8.0,1.5,15.0,0.2,True,False,58839.9,0.0,649.0,50.0,1,103580.0,58923.1,19.55
+release-c-17,Sea C · 17 · first release,3.0,10.0,1.5,15.0,0.2,True,False,58839.9,0.0,9.0,60.0,6,138690.5,59171.1,67.882
+release-c-29,Sea C · 29 · first release,3.0,10.0,1.5,15.0,0.2,True,False,58839.9,0.0,49.0,60.0,2,117641.8,59018.7,22.698
+release-c-43,Sea C · 43 · first release,3.0,10.0,1.5,15.0,0.2,True,False,58839.9,0.0,268.0,60.0,3,128828.8,59088.6,28.465
+release-combined,Combined · 20% blocked · 1.43125×,2.8625,5.981743,2.146875,21.46875,0.2,False,False,58839.9,2.0,0.0,43.0,6,139093.7,59152.4,78.386
+release-combined_blocked,Combined · 60% blocked · 1.15×,2.3,5.361903,1.725,17.25,0.6,False,False,58839.9,2.0,0.0,46.0,6,135509.1,59132.4,74.368
+release-current,Shoreward current · 2.5625 m/s,2.0,5.0,2.5625,15.0,0.2,False,False,58839.9,2.0,0.0,34.0,6,138718.6,59096.1,74.877
+release-height_T5,5 s waves · 4.4375 m,4.4375,5.0,1.5,15.0,0.2,False,True,58839.9,2.0,0.0,49.0,6,144786.5,59112.4,77.383
+release-height_T8,8 s waves · 3.9375 m,3.9375,8.0,1.5,15.0,0.2,False,False,58839.9,2.0,0.0,60.0,6,138985.3,59059.0,69.035
+release-opposing_current,Opposing current · -1.4375 m/s,2.0,5.0,-1.4375,15.0,0.2,False,False,58839.9,2.0,0.0,51.0,1,86411.3,60764.4,56.79
+release-reverse_current,Seaward current alone · -1.6875 m/s,0.0,5.0,-1.6875,0.0,0.2,False,False,58839.9,2.0,0.0,47.0,1,89282.4,62766.1,56.851

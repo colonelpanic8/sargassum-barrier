@@ -2,6 +2,7 @@
 
 import argparse
 import base64
+import gzip
 import json
 import re
 import zlib
@@ -14,6 +15,8 @@ VIEW = Path(__file__).with_name("three")
 REPORT = Path("reports/three.html")
 CROSSINGS = Path("reports/crossings")
 ROUTE = Path("data/derived/route")
+RELEASES = Path("data/derived/failure")
+LIMITS = Path("data/limits.json")
 REGULAR = ("case1", "calm", "shorter", "clean", "blocked")
 GROUPS = {"anchor": "Anchor load", "axial": "Net tension", "freeboard": "Freeboard"}
 PATH_NAMES = {
@@ -180,6 +183,13 @@ def catalog(*, include_peaks: bool = True) -> dict[str, dict[str, str]]:
         prefix = PATH_NAMES.get(name, name.replace("_", " ").capitalize()) + " · "
         for case in _paired_cases(path, metric):
             add(f"{path.stem}-{case['case']}", GROUPS[metric], case, prefix)
+    for path in sorted(RELEASES.glob("release-*.json.gz")):
+        key = path.name.removesuffix(".json.gz")
+        case = replay._check_case(json.loads(gzip.decompress(path.read_bytes())), path)
+        events = case.get("failure", {}).get("releases")
+        if case["case"] != key or not events:
+            raise ValueError(f"{path}: expected at least one anchor release in case {key}")
+        add(key, "Anchor release what-if", case)
     if not items:
         raise FileNotFoundError("No saved replay cases found")
     return items
@@ -198,6 +208,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
     template = (VIEW / "viewer.html").read_text(encoding="utf-8")
     tokens = (
         "__THREE_CATALOG__",
+        "__THREE_LIMITS__",
         "__THREE_ASSEMBLY__",
         "__THREE_SITE__",
         "__THREE_ROUTE__",
@@ -217,6 +228,10 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
     items = catalog(include_peaks=include_peaks)
     parts["__THREE_CATALOG__"] = _json(
         {key: {"title": item["title"], "group": item["group"]} for key, item in items.items()}
+    )
+    levels = json.loads(LIMITS.read_text(encoding="utf-8"))["references"]
+    parts["__THREE_LIMITS__"] = _json(
+        {"anchor": levels["anchor"]["level_N"], "net": levels["axial"]["level_N"]}
     )
     page = re.sub("|".join(tokens), lambda m: parts[m[0]], template)
     directory = output.parent / "assets" / "cases"

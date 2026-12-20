@@ -22,6 +22,7 @@ The pilot starts at chainage 285.830 m, centred on the mapped main route. Its lo
 | Bridle | Two 1.25 m ties per buoy, post top to upper fitting and post foot to lower fitting. Axial rigidity EA 300 kN and axial damping 700 N·s/m per tie. |
 | Separate mooring buoy | Twin 0.54 m diameter × 0.16 m tall oblate floats with 50 L combined displacement. Eyes 0.22 m above and 0.40 m below the stack centre, 9 kg dry mass, 26 kg added inertia, drag coefficient 0.9. |
 | Screen | 1 m draft, 0.5 m freeboard, combined longitudinal EA 1.4 MN, axial damping 12 kN·s, effective inertia 65 kg/m. |
+| Bed anchors | Fixed. Only the [release what-if](limits.md#if-an-anchor-lets-go) lets a chain detach, at the hypothetical 58.84 kN comparison. |
 | Ends | Free in Y except for their moorings. Half a station's local loading width at each end. No adjoining spans or shore fixity. |
 
 ### Reading the sketch

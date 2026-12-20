@@ -7,6 +7,7 @@ from pathlib import Path
 from . import freeboard, limits
 from .loads import read_csv
 from .longrun import DESTINATION
+from .three_view import RELEASES
 
 TEMPLATE = Path(__file__).with_suffix(".html")
 REPORT = Path("reports/limits.html")
@@ -140,6 +141,31 @@ def stability(config: dict, folder: Path, brackets: list[dict]) -> list[dict]:
     return rows
 
 
+def releases(folder: Path = RELEASES) -> list[dict]:
+    """What-if replays in which an anchor lets go at the comparison load."""
+    if not (folder / "summary.csv").is_file():
+        return []
+    events: dict[str, list] = {}
+    for row in read_csv(folder / "releases.csv"):
+        events.setdefault(row["scenario"], []).append(
+            [row["line"], float(row["t_s"]), float(row["resultant_N"])]
+        )
+    return [
+        {
+            "name": row["scenario"],
+            "title": row["title"],
+            "directional": row["directional"] == "True",
+            "breaking": row["beyond_breaking"] == "True",
+            "start": float(row["record_start_s"]),
+            "seconds": float(row["clip_s"]),
+            "axial": float(row["peak_axial_N"]),
+            "surge": float(row["final_surge_m"]),
+            "events": events[row["scenario"]],
+        }
+        for row in read_csv(folder / "summary.csv")
+    ]
+
+
 def payload(folder: Path = limits.OUTPUT, records: Path = DESTINATION) -> dict:
     config = json.loads(limits.CONFIG.read_text())
     curves = paths(config, folder)
@@ -217,6 +243,7 @@ def payload(folder: Path = limits.OUTPUT, records: Path = DESTINATION) -> dict:
         "checks": stability(config, folder, checks),
         "clips": [p.stem for p in sorted((REPORT.parent / "crossings").glob("*.html"))],
         "longclips": [p.stem for p in sorted((records.parent / "peaks").glob("*.json"))],
+        "releases": releases(),
     }
 
 

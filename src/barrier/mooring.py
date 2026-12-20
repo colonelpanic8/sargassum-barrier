@@ -122,6 +122,7 @@ class Moorings:
                 (moordyn.GetLine(self.system, 2 * i + 1), moordyn.GetLine(self.system, 2 * i + 2))
                 for i in range(6)
             ]
+            self.sites: dict[int, list[float]] = {}
         except BaseException:
             self.close()
             raise
@@ -133,6 +134,14 @@ class Moorings:
             self.system, positions.flatten().tolist(), velocities.flatten().tolist(), time, step
         )
         return np.asarray(values).reshape((len(IDS), 3))
+
+    def release(self, leg: int) -> None:
+        """Free the chain from its bed fitting. The loose end keeps the chain's own weight."""
+        if leg in self.sites:
+            raise ValueError(f"{IDS[leg]} anchor is already released")
+        chain = self.lines[leg][0]
+        self.sites[leg] = np.round(moordyn.GetLineNodePos(chain, 0), 3).tolist()
+        moordyn.BreakLine(self.system, moordyn.GetPoint(self.system, leg + 1), chain)
 
     def top_tensions(self) -> list[float]:
         return [
@@ -149,7 +158,7 @@ class Moorings:
 
     def snapshot(self) -> list[dict]:
         output = []
-        for name, (chain, rope) in zip(IDS, self.lines, strict=True):
+        for leg, (name, (chain, rope)) in enumerate(zip(IDS, self.lines, strict=True)):
             end = moordyn.GetLineN(chain)
             coords = [moordyn.GetLineNodePos(chain, i) for i in range(end + 1)]
             coords.extend(
@@ -169,6 +178,8 @@ class Moorings:
                     "top_vertical_N": round(-at_top[2], 1),
                 }
             )
+            if leg in self.sites:
+                output[-1]["anchor_site"] = self.sites[leg]
         return output
 
     def close(self):

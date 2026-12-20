@@ -79,6 +79,11 @@ crossings jobs="1":
     just screening
     just three
 
+# Replay each anchor-load crossing with anchors that let go at the comparison load.
+failure jobs="1":
+    OPENBLAS_NUM_THREADS=1 python -m barrier.failure --jobs {{ quote(jobs) }}
+    just three
+
 # Rebuild the interactive cross-section from the transect and archived runs.
 waves:
     python -m barrier.waves

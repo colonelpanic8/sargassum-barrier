@@ -33,7 +33,8 @@ function createSite(scene, site, ripples) {
     length = ny * step;
   const clamp = T.MathUtils.clamp;
   let depth = 7.1,
-    level = 1;
+    level = 1,
+    span = [-35, 35];
 
   function cell(x, y) {
     const u = clamp((x - x0) / step, 0, nx - 1.001),
@@ -56,7 +57,7 @@ function createSite(scene, site, ripples) {
   function pad(x, y) {
     const d = Math.hypot(
       Math.max(-15 - x, x - 115, 0),
-      Math.max(Math.abs(y) - 35, 0),
+      Math.max(-span[1] - y, y + span[0], 0),
     );
     return level * (1 - T.MathUtils.smoothstep(d, 0, 40));
   }
@@ -240,6 +241,7 @@ function createSite(scene, site, ripples) {
     coverage: { value: 0 },
     showBed: { value: 1 },
     showLand: { value: 1 },
+    span: { value: new T.Vector2(-35, 35) },
   };
   const ground = new T.Mesh(
     relief,
@@ -248,12 +250,13 @@ function createSite(scene, site, ripples) {
       vertexShader: `
         attribute float fill;
         uniform float depthM, level;
+        uniform vec2 span;
         varying vec3 world, slope;
         varying float survey, gap;
         void main(){
           vec3 p = position;
           survey = p.y;
-          vec2 d = max(vec2(max(-15.-p.x, p.x-115.), abs(p.z)-35.), 0.);
+          vec2 d = max(vec2(max(-15.-p.x, p.x-115.), max(span.x-p.z, p.z-span.y)), 0.);
           float pad = level*(1.-smoothstep(0.,40.,length(d)));
           p.y = mix(p.y, -depthM-.045, pad);
           world = p;
@@ -702,8 +705,10 @@ function createSite(scene, site, ripples) {
       const b = (site.frame.grid_bearing_deg * Math.PI) / 180;
       return new T.Vector3(Math.cos(b), 0, -Math.sin(b));
     })(),
-    update({ t, depthM, levelled, immersed, wet, hidden, whole }) {
+    update({ t, depthM, levelled, reach, immersed, wet, hidden, whole }) {
       depth = depthM;
+      span = [reach[0] - 13, reach[1] + 13];
+      uniforms.span.value.set(...span);
       level = levelled ? 1 : 0;
       uniforms.clockS.value = t;
       uniforms.depthM.value = depthM;

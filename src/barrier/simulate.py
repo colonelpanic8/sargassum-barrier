@@ -15,7 +15,7 @@ from . import heave
 from .bed import Bed
 from .bridle import Bridles
 from .history import ForceHistory
-from .mooring import Moorings
+from .mooring import IDS, Moorings
 from .scene import SPEC
 from .spectrum import kinematics
 from .survey import MAIN, read_marks, reference_lines
@@ -125,6 +125,7 @@ def simulate(
     freeboard_trace: np.ndarray | None = None,
     save_frames: bool = True,
     capture_frames: range | None = None,
+    failure: dict | None = None,
 ) -> dict:
     if (
         warmup < 0
@@ -135,6 +136,10 @@ def simulate(
         or intervals % 4
     ):
         raise ValueError("Invalid simulation interval")
+    if failure is not None and not (
+        math.isfinite(failure["anchor_N"]) and failure["anchor_N"] > 0 and failure["armed_s"] >= 0
+    ):
+        raise ValueError("Invalid anchor release load or arming time")
     hz = FPS * substeps
     if top_trace is not None and (
         top_trace.shape != (duration * hz + 1, 6) or top_trace.dtype != np.float64
@@ -185,6 +190,7 @@ def simulate(
     buoy_vertical = np.zeros_like(buoy_surface)
     speed = np.zeros_like(wave_x)
     frames = []
+    releases = []
     ramp_time = max(1, min(20, warmup))
     with (
         TemporaryDirectory(prefix="barrier-") as directory,
@@ -237,6 +243,19 @@ def simulate(
                     )
             if n == duration * hz:
                 break
+            if failure is not None and time >= failure["armed_s"]:
+                for leg, (pull, lift) in enumerate(moorings.anchor_components()):
+                    if leg not in moorings.sites and math.hypot(pull, lift) >= failure["anchor_N"]:
+                        moorings.release(leg)
+                        releases.append(
+                            {
+                                "line": IDS[leg],
+                                "t_s": round(time, 6),
+                                "resultant_N": round(math.hypot(pull, lift), 1),
+                                "horizontal_N": round(pull, 1),
+                                "vertical_N": round(lift, 1),
+                            }
+                        )
             if free_heave:
                 lift = width * heave.support(incident - z, incident_v - vz, cfg)
                 lift += heave.vertical_coupling(axial, dx, y, z)
@@ -283,7 +302,7 @@ def simulate(
                 raise ArithmeticError(f"Integration unstable at t = {time} s")
             mooring_loads = moorings.step(rig.eye, rig.velocity, elapsed, dt)
             rig.eye = next_eye
-    return {
+    result = {
         "case": cfg["case"],
         "title": cfg["title"],
         "fps": FPS,
@@ -303,6 +322,9 @@ def simulate(
         },
         "frames": frames,
     }
+    if failure is not None:
+        result["failure"] = {**failure, "releases": releases}
+    return result
 
 
 def summary(result: dict) -> dict:

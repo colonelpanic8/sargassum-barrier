@@ -17,6 +17,25 @@ Press P for Pan or O for Orbit. Move the camera with W A S D or Shift + arrows. 
 
 A [peak excerpt](../reports/three.html?case=c-29&view=rig) opens at the saved frame nearest its strongest 240 Hz rope load, with that rope selected. **Peak pull** finds the selected component's highest 24 Hz sample within the clip. The nearest frame can differ from the numerical peak by half a frame. The [comparison study](limits.md) describes the assumptions behind the reference loads.
 
+A [release replay](../reports/three.html?case=release-current) opens on the full reach with the loads coloured. The list beside the plot jumps to each release. The plot marks every release and the comparison load. A released leg turns grey and its bed fitting red. [The assumptions](limits.md#if-an-anchor-lets-go) explain why this is a what-if and not a prediction.
+
+## Colour by load
+
+In **Layers**, **Colour by load ÷ comparison** draws each member in a colour for its present force divided by a comparison load. The scale runs from teal through yellow at 50% and orange at 80% to red just below 100%. A member at or above its comparison turns magenta and thicker. The key under the view tabs names the most loaded member in the current frame, and each mooring label in **Full reach** shows its anchor's share. [Open the first crossing of the shoreward-current path](../reports/three.html?case=anchor-current-above&view=reach&load=1&frame=84).
+
+| Member | Force | Comparison |
+| --- | --- | --- |
+| Bed fitting, chain and mooring rope | Resultant at the bed fitting | 58.84 kN, the unverified anchor estimate |
+| Both net edge lines | Largest net tension along the reach | 156.91 kN, the catalogue strength of both longitudinal ropes together |
+| Mooring rope, once a value is entered | Tension at the buoy eye | None on record |
+| Upper and lower tie, once a value is entered | Tension in that tie | None on record |
+
+In the whole-route case the legs outside the detailed section save only their rope tension, so each is drawn in one colour for that tension against the rope value, or the anchor value when none is entered.
+
+Edit any value in the panel, or clear it to leave that member in its natural colour. With no rope value the rope follows the anchor share of its leg. The plot draws the comparison for the selected force. **Share view** keeps the setting as `load=1` and any edited values as `ref=` in kN, in the order anchor, net, rope, tie.
+
+The colours compare simulated forces with [reference loads that are not ratings](limits.md#what-the-reference-loads-mean). Magenta marks a crossing of the entered number. It does not show that a part breaks. Only the [release replays](limits.md#if-an-anchor-lets-go) let anything go, and only anchors.
+
 ## The bay
 
 [**Bay**](../reports/three.html?case=case1&view=bay&frame=89) pulls back to the reef, lagoon and shore around the modelled reach. The bed follows the CONABIO satellite depths and is coloured by its mapped benthic cover. The land uses the Sentinel-2 image, muted Copernicus relief and OpenStreetMap coast, buildings, roads and pools. The mapped barrier route and its 68 surface GPS marks are drawn at the waterline. The line is left open where the simulated screen stands.

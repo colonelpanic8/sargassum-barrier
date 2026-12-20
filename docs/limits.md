@@ -2,7 +2,7 @@
 
 [Explore all cases](../reports/limits.html) · [See the rigging](../reports/cutaway.png) · [Compare freeboard](freeboard.md)
 
-Six paths reach the assumed anchor load below the estimated wave-breaking height. A seventh crosses only beyond that estimate. No path reaches the combined catalogue strength of the longitudinal ropes. **The search locates simulated load crossings. It cannot establish the weather that will damage the installed barrier.** All results depend on the [illustrative 100 m reach](model.md). The calculation keeps the anchors fixed and contains no pullout, rupture or progressive failure law.
+Six paths reach the assumed anchor load below the estimated wave-breaking height. A seventh crosses only beyond that estimate. No path reaches the combined catalogue strength of the longitudinal ropes. **The search locates simulated load crossings. It cannot establish the weather that will damage the installed barrier.** All results depend on the [illustrative 100 m reach](model.md). The search keeps the anchors fixed. [A separate what-if](#if-an-anchor-lets-go) releases each anchor at the comparison load. Nothing else can break.
 
 ## What the reference loads mean
 
@@ -38,6 +38,34 @@ The largest combined force was 131.51 kN, about 84% of the 156.91 kN comparison,
 
 [The other comparison loads](../reports/limits.html#scan) use the same points. In particular, 78.4532 kN represents one rope's catalogue strength under an extreme assumption that it takes the entire combined force. That comparison is first crossed between 2 and 2.25 m/s of shoreward current, 60% and 80% blockage, or 3 and 3.5 m of regular wave height at either test period. All 100 results are available in [levels.csv](../data/derived/limits/levels.csv).
 
+## If an anchor lets go
+
+[Watch the shoreward-current sequence](../reports/three.html?case=release-current) · [Compare all eleven](../reports/limits.html#release)
+
+`just failure` repeats the seven regular-wave crossings and the four half-hour seas that reached 58.84 kN, with one added rule. When the resultant at a bed fitting reaches that load, MoorDyn detaches the chain and the calculation continues with the loose end. **The release load is the same unverified estimate. These runs show how the modelled reach sheds load after a release. They cannot say when or whether an installed anchor lets go.**
+
+| Replay | Releases, seconds into the clip | Outcome in the clip | Peak net tension, kN |
+| --- | --- | --- | ---: |
+| [Shoreward current, 2.5625 m/s](../reports/three.html?case=release-current) | O3 3.34 · O2, O4 7.73 · O1, O5 13.43 · I1 28.90 | All six | 138.72 |
+| [8 s waves, 3.9375 m](../reports/three.html?case=release-height_T8) | O3 3.02 · O2, O4 10.67 · O1, O5 35.55 · I1 56.72 | All six | 138.99 |
+| [5 s waves, 4.4375 m](../reports/three.html?case=release-height_T5) | O3 3.28 · O2, O4 8.06 · O1, O5 22.64 · I1 43.35 | All six. **Beyond the breaking estimate.** | 144.79 |
+| [Combined, 20% blocked, ×1.43125](../reports/three.html?case=release-combined) | O3 3.02 · O2, O4 8.63 · O1, O5 20.12 · I1 37.80 | All six | 139.09 |
+| [Combined, 60% blocked, ×1.15](../reports/three.html?case=release-combined_blocked) | O3 3.38 · O2, O4 8.25 · O1, O5 18.57 · I1 40.42 | All six | 135.51 |
+| [Seaward current alone, −1.6875 m/s](../reports/three.html?case=release-reverse_current) | I1 2.00 | The five offshore legs catch the reach about 55 m seaward at up to 15.8 kN each | 89.28 |
+| [Seaward current with waves and wind, −1.4375 m/s](../reports/three.html?case=release-opposing_current) | I1 5.15 | The five offshore legs catch it at up to 22.4 kN each | 86.41 |
+| [Sea B, seed 43](../reports/three.html?case=release-b-43), from 649 s | O3 4.38 | The other five hold for 46 s. O4 reaches 53.2 kN. | 103.58 |
+| [Sea C, seed 17](../reports/three.html?case=release-c-17), from 9 s | O3 4.00 · O2 4.21 · O4 4.72 · O1 15.10 · O5 34.44 · I1 58.35 | All six | 138.69 |
+| [Sea C, seed 29](../reports/three.html?case=release-c-29), from 49 s | O2 4.03 · O3 51.42 | Four hold to the end of the clip, 9 s later. O4 reaches 44.3 kN. | 117.64 |
+| [Sea C, seed 43](../reports/three.html?case=release-c-43), from 268 s | O4 4.05 · O3 4.89 · O2 25.13 | O1, O5 and I1 hold for 35 s. O5 reaches 50.1 kN. | 128.83 |
+
+In all five shoreward regular cases the first release starts a sequence. The centre leg goes first, then its two neighbours, then the two end legs. The reach drifts shoreward until the single inshore leg comes taut and that anchor releases too. The screen ends 69 to 78 m from its line. During the sequence the net tension reaches 135 to 145 kN, 86 to 92% of the 156.91 kN comparison for both longitudinal ropes. The largest value with fixed anchors was 131.51 kN. With a seaward current only the inshore anchor releases. The reach swings about 55 m seaward before the five offshore legs take the load. The irregular seas range from one release to all six. A clip follows at most 60 s, so later releases in a half-hour record are not counted.
+
+- The rule is checked at 240 Hz. It is armed 2 s into a regular-wave recording and from the start of a half-hour record. The steady seaward current already holds 62.72 kN when the rule is armed, so I1 releases at once. Every other release is within 0.16% of the load.
+- All six anchors use the same value, and a release is instant and complete. Identical legs under symmetric forcing therefore release in pairs. Real fittings differ, can drag and can weaken under repeated loading.
+- The two ends of the 100 m reach are free. Neighbouring sections neither restrain a drifting reach nor inherit its load. The bottom is flat at 7.1 m with no reef, shoal or shore to ground on.
+- A loose chain slides without seabed friction. Its submerged weight is about 0.3 kN, small beside the loads here.
+- Ropes, bridles, the net, buoys and connectors cannot break. [Colour by load](interactive.md#colour-by-load) shows how close each one comes to a load the reader enters. The [files](../data/derived/failure/README.md) list every release with both force components.
+
 ## How the search works
 
 The [solver](../src/barrier/simulate.py) couples MoorDyn-C to the screen, independently moving buoys, each with an upper and a lower fitting, and [paired tension-only branches](../src/barrier/bridle.py). Each test starts with 80 s of settling, including a 20 s ramp. The recording lasts at least 10 s and at least two complete periods, rounded up to a whole second. Loads are captured at 240 Hz with 0.26 ms maximum internal line step. Surge and immersion diagnostics use 12 Hz.
@@ -54,4 +82,4 @@ The [search](../src/barrier/limits.py) follows the signed order in [limits.json]
 - The [Ursell parameter](https://upload.wikimedia.org/wikipedia/commons/1/1c/Shore_protection_manual_-_USACE-p16021coll11-1939.pdf#page=81) is H L²/d³. A value above 25 triggers an additional caution here. It is a screening choice. Smaller values do not establish linear accuracy. Regular wave heights describe individual waves. [Directional sea states](../data/derived/longrun/README.md) use a separate spectral calculation.
 - The screen follows the surface, even when a mooring buoy goes under. The [freeboard study](freeboard.md) instead lets posts move vertically. Blockage increases drag through a linear mixture. Current is applied to the screen and buoys. Line-node hydrodynamics, breaking-wave impact, second-order drift, reflection, neighbouring reaches and end restraints remain uncertain or absent.
 
-Run `just limits 3` followed by `just crossings 3` from the checkout. The search reuses evaluations when the solver, layout, bathymetry, input settings and numerical parameters still match. Use the website to compare loads without rewriting the archive. For a fresh refinement change the appropriate `level_N` in the configuration and rerun both commands. The paired replays verify the simulated peak and the side of the reference at both endpoints.
+Run `just limits 3` followed by `just crossings 3` from the checkout. `just failure 3` then rebuilds the release replays from the saved crossings and half-hour records. The search reuses evaluations when the solver, layout, bathymetry, input settings and numerical parameters still match. Use the website to compare loads without rewriting the archive. For a fresh refinement change the appropriate `level_N` in the configuration and rerun both commands. The paired replays verify the simulated peak and the side of the reference at both endpoints.

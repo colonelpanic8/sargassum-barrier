@@ -69,14 +69,8 @@ function createRoute(scene, run) {
   const rope = new Float32Array(legs * (along - 1) * 6);
   const shade = new Float32Array(rope.length);
   const grey = new T.Color(0x50505a),
-    tan = new T.Color(0xaf9567);
-  for (let k = 0; k < legs; k++)
-    for (let j = 0; j < along - 1; j++) {
-      // Thinned nodes: the chain ends a third of the way up each leg.
-      const c = j < (along - 1) / 3 ? grey : tan;
-      for (let e = 0; e < 2; e++)
-        c.toArray(shade, ((k * (along - 1) + j) * 2 + e) * 3);
-    }
+    tan = new T.Color(0xaf9567),
+    load = new T.Color();
   reach.setAttribute("position", new T.BufferAttribute(rope, 3));
   reach.setAttribute("color", new T.BufferAttribute(shade, 3));
   const lines = new T.LineSegments(
@@ -101,7 +95,7 @@ function createRoute(scene, run) {
     array[at + 1] = z + lift;
     array[at + 2] = -y;
   };
-  function update(frame, { hidden = new Set(), solo = false } = {}) {
+  function update(frame, { hidden = new Set(), solo = false, gauge } = {}) {
     const state = frame.route;
     for (let i = 0; i < nodes; i++) {
       put(ribbon, i * 6, state.boom[i], spec.freeboard_m);
@@ -130,10 +124,16 @@ function createRoute(scene, run) {
         k,
         matrix.makeScale(1, squash, 1).setPosition(x, z, -y),
       );
+      const share = gauge?.leg(leg);
+      if (share != null) load.setHex(gauge.color(share));
       for (let j = 0; j < along - 1; j++) {
         const at = (k * (along - 1) + j) * 6;
         put(rope, at, leg.nodes[j]);
         put(rope, at + 3, leg.nodes[j + 1]);
+        // Thinned nodes: the chain ends a third of the way up each leg.
+        const c = share != null ? load : j < (along - 1) / 3 ? grey : tan;
+        c.toArray(shade, at);
+        c.toArray(shade, at + 3);
       }
       const head = leg.post;
       put(tie, k * 12, head);
@@ -143,6 +143,10 @@ function createRoute(scene, run) {
     });
     buoys.instanceMatrix.needsUpdate = true;
     reach.getAttribute("position").needsUpdate = true;
+    reach.getAttribute("color").needsUpdate = true;
+    top.material.color.setHex(
+      gauge?.net == null ? 0xff6a1f : gauge.color(gauge.net),
+    );
     ties.getAttribute("position").needsUpdate = true;
     screen.visible = !hidden.has("net");
     top.visible = !hidden.has("edge");

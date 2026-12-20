@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const vm = require("node:vm");
 const { createHash } = require("node:crypto");
+const { gunzipSync } = require("node:zlib");
 
 function read(file) {
   return readFileSync(join(__dirname, "..", file), "utf8");
@@ -54,7 +55,11 @@ function samples(obj, xOffset, y, z) {
 }
 
 function verify(file, model) {
-  const run = JSON.parse(read(file));
+  const run = JSON.parse(
+    file.endsWith(".gz")
+      ? gunzipSync(readFileSync(join(__dirname, "..", file))).toString()
+      : read(file),
+  );
   const assembly = page.createAssembly(scene, run, model);
   function mesh(name) {
     const obj = scene.getObjectByName(name);
@@ -84,6 +89,8 @@ function verify(file, model) {
   const rope = mesh("Mooring rope");
   const links = mesh("Chain");
   const anchor = mesh("Bed attachment points • indicative");
+  const ring = mesh("Bed eyes");
+  ring.geometry.computeBoundingBox();
   const linksPerElement =
     links.count /
     run.frames[0].lines.reduce((n, line) => n + line.chain_end, 0);
@@ -153,9 +160,12 @@ function verify(file, model) {
       if (line.id === selected) {
         paint(high, i, 0xffd04a);
         paint(low, i, 0x6cffdd);
-        paint(rope, nextRope, 0xffefce);
+        paint(rope, nextRope, line.anchor_site ? 0xff6247 : 0xffefce);
       }
-      instance(anchor, i * 2, -0.5, nodes[0]);
+      // The bed fitting stays behind and turns red once its chain lets go.
+      instance(anchor, i * 2, -0.5, line.anchor_site || nodes[0]);
+      if (line.anchor_site) paint(anchor, i * 2, 0xff6247);
+      center(ring, i, [nodes[0][0], nodes[0][1], nodes[0][2] + 0.084]);
       for (let j = 1; j <= cut; j++) {
         const midpoint = nodes[j].map((v, k) => (v + nodes[j - 1][k]) / 2);
         const a = new T.Vector3();
@@ -215,6 +225,7 @@ async function main() {
   for (const replay of ["sim/case1", "irregular/replay", "freeboard/case1"]) {
     verify(`data/derived/${replay}.json`, model);
   }
+  verify("data/derived/failure/release-current.json.gz", model);
 }
 main().catch((error) => {
   console.error(error);

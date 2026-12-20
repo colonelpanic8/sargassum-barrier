@@ -908,6 +908,86 @@
       #anchors button:hover {
         background: #336272;
       }
+      #anchors.loads button[data-load]:not([data-load=""]) {
+        box-shadow: inset 0 -3px 0 var(--load);
+      }
+      #anchors.loads button[data-load]:not([data-load=""])::after {
+        content: " " attr(data-load);
+        color: var(--load);
+        font-weight: 700;
+      }
+      @media (max-width: 560px) {
+        #anchors.loads button[data-load]:not([data-load=""])::after {
+          content: none;
+        }
+      }
+      #load-key {
+        position: absolute;
+        pointer-events: none;
+        display: grid;
+        grid-template-columns: auto 74px auto;
+        align-items: center;
+        gap: 2px 7px;
+        padding: 6px 9px;
+        font-size: 11px;
+        color: var(--dim);
+      }
+      #load-key[hidden] {
+        display: none;
+      }
+      #load-key i {
+        height: 7px;
+        border-radius: 4px;
+        background: linear-gradient(
+          90deg,
+          #2fb8ac,
+          #e9d758 50%,
+          #ff8a2b 80%,
+          #ff2e3b 92%,
+          #ff4dff 92%
+        );
+      }
+      #load-key b {
+        grid-column: 1/-1;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      #load-key b.over {
+        color: #ff8cff;
+      }
+      #limit-rows {
+        grid-column: 1/-1;
+        padding: 0 0 2px 26px;
+      }
+      #limit-rows[hidden] {
+        display: none;
+      }
+      #layer-checks #limit-rows label {
+        padding: 3px 7px;
+        justify-content: space-between;
+        cursor: default;
+      }
+      #layer-checks #limit-rows input {
+        width: 74px;
+        height: 24px;
+        margin-left: auto;
+        padding: 0 6px;
+        border: 1px solid #ffffff38;
+        border-radius: 5px;
+        background: #021c29;
+        color: white;
+        font: inherit;
+        text-align: right;
+      }
+      #layer-checks #limit-rows small {
+        margin: 5px 7px 0;
+      }
+      #anchors button.released {
+        background: #ff6247;
+        border-color: #ffd9d0;
+        color: #2a0b05;
+      }
       #dipLabel {
         padding: 6px 9px;
         font-size: 12px;
@@ -952,6 +1032,49 @@
       #other[href="#"] {
         display: none;
       }
+      #release {
+        display: block;
+        margin-top: 5px;
+        color: #ff9d8a;
+        font-weight: 550;
+      }
+      #release[hidden] {
+        display: none;
+      }
+      #releases {
+        list-style: none;
+        margin: 0 0 8px;
+        padding: 0;
+        display: grid;
+        gap: 3px;
+      }
+      #releases[hidden] {
+        display: none;
+      }
+      #releases button {
+        width: 100%;
+        justify-content: flex-start;
+        padding: 5px 8px;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        color: #c3d3da;
+        background: none;
+        border: 0;
+        border-left: 3px solid #ff624755;
+        border-radius: 0 5px 5px 0;
+        text-align: left;
+      }
+      #releases .done button {
+        color: #ffd9d0;
+        border-left-color: #ff6247;
+        background: #ff624720;
+      }
+      #releases button:hover {
+        background: #123443;
+      }
+      #releases small {
+        font-size: inherit;
+      }
       @media (max-width: 840px), (max-height: 620px) {
         #event {
           grid-column: 1/-1;
@@ -971,6 +1094,26 @@
         }
         #other {
           margin-left: auto;
+          font-size: 11px;
+        }
+        #releases {
+          flex: 1 1 100%;
+          order: 3;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+          margin: 0;
+        }
+        #releases button {
+          width: auto;
+          padding: 4px 7px;
+          font-size: 11px;
+        }
+        #releases small {
+          display: none;
+        }
+        #release {
+          margin: 0;
           font-size: 11px;
         }
         .metric[aria-pressed="true"] {
@@ -1544,6 +1687,12 @@
           aria-describedby="gesture"
         ></canvas>
         <div id="anchors" hidden></div>
+        <div id="load-key" class="hud" role="status" hidden>
+          <span>Load ÷ comparison</span>
+          <i></i>
+          <span>100%</span>
+          <b id="load-worst"></b>
+        </div>
         <div id="places" aria-hidden="true" hidden></div>
         <div id="probe" class="hud" role="status" hidden>
           <b id="probe-depth"></b>
@@ -1720,6 +1869,54 @@
                 >Highlight selected lines</span
               ></label
             >
+            <div class="kicker">Loads</div>
+            <label
+              ><input type="checkbox" id="loads" /><span
+                >Colour by load ÷ comparison</span
+              ></label
+            >
+            <div id="limit-rows" hidden>
+              <label
+                >Anchor<input
+                  type="number"
+                  data-limit="anchor"
+                  min="0"
+                  step="any"
+                  placeholder="none"
+                /><span>kN</span></label
+              >
+              <label
+                >Net ropes<input
+                  type="number"
+                  data-limit="net"
+                  min="0"
+                  step="any"
+                  placeholder="none"
+                /><span>kN</span></label
+              >
+              <label
+                >Mooring rope<input
+                  type="number"
+                  data-limit="rope"
+                  min="0"
+                  step="any"
+                  placeholder="as anchor"
+                /><span>kN</span></label
+              >
+              <label
+                >Each tie<input
+                  type="number"
+                  data-limit="tie"
+                  min="0"
+                  step="any"
+                  placeholder="none"
+                /><span>kN</span></label
+              >
+              <small
+                >The anchor and net values are unverified comparison loads. The
+                rope and ties have no rating on record.</small
+              >
+            </div>
             <div class="kicker">Environment</div>
             <label><input type="checkbox" id="surface-water" />Water</label>
             <label><input type="checkbox" data-part="rafts" />Sargassum</label>
@@ -1838,7 +2035,9 @@
             <span id="eventName"></span><svg><use href="#arrow" /></svg>
           </button>
           <p id="eventDetails"></p>
+          <ol id="releases" aria-label="Anchor releases in order" hidden></ol>
           <a id="other" href="#">See other setting</a>
+          <a id="release" href="#" hidden>Let the anchors release ↗</a>
         </div>
         <div class="notes">
           <div class="kicker">Connections</div>
@@ -1847,7 +2046,7 @@
             top of the buoy. The lower tie and anchor rope share its bottom eye.
           </p>
           <p id="site-note"></p>
-          <p>
+          <p id="scope">
             Estimated geometry and loads. This simulation gives no operating
             limit.
           </p>
@@ -1972,6 +2171,11 @@
         your settings.
       </p>
       <p>
+        <b>Colour by load</b> in Layers divides each force by a comparison load
+        you can edit. The anchor and net values are unverified references, not
+        ratings. Magenta marks a crossing, not a break.
+      </p>
+      <p>
         The surroundings are scenery and feed no calculation. Click or tap the
         ground for its depth, cover and position. Depths come from
         <a href="https://doi.org/10.6084/m9.figshare.17868773.v4"
@@ -2015,6 +2219,9 @@
     </dialog>
     <script id="catalog" type="application/json">
       __THREE_CATALOG__
+    </script>
+    <script id="comparison-loads" type="application/json">
+      __THREE_LIMITS__
     </script>
     <script src="assets/three.min.js"></script>
     <script src="assets/waterline.glb.js"></script>
