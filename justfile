@@ -86,6 +86,7 @@ replay:
 
 # Build the offline WebGL viewer and its individual case files.
 three:
+    python -m barrier.site_view
     python -m barrier.three_view
 
 # Extract the skinned Blender model, its materials and floating rafts.
@@ -112,6 +113,7 @@ vendor-three:
 verify-three:
     node --check src/barrier/three/viewer.js
     node --check src/barrier/three/sea.js
+    node --check src/barrier/three/site.js
     node scripts/check_three.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.

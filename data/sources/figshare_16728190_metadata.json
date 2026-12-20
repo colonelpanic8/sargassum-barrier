@@ -1,0 +1,210 @@
+{
+  "files": [
+    {
+      "id": 33891203,
+      "name": "Benthic_cover.zip",
+      "size": 84150174,
+      "is_link_only": false,
+      "download_url": "https://ndownloader.figshare.com/files/33891203",
+      "supplied_md5": "626e13551bdc437b8e7df205de338b42",
+      "computed_md5": "626e13551bdc437b8e7df205de338b42",
+      "mimetype": "application/zip"
+    }
+  ],
+  "folder_structure": {},
+  "authors": [
+    {
+      "id": 10644554,
+      "full_name": "Sergio Cerdeira-Estrada",
+      "first_name": "Sergio",
+      "last_name": "Cerdeira-Estrada",
+      "is_active": true,
+      "url_name": "Sergio_Cerdeira-Estrada",
+      "orcid_id": "0000-0003-1760-1921"
+    },
+    {
+      "id": 11379578,
+      "full_name": "Mauricio Martínez-Clorio",
+      "first_name": "Mauricio",
+      "last_name": "Martínez-Clorio",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 10653914,
+      "full_name": "Laura Rosique-de la Cruz",
+      "first_name": "Laura",
+      "last_name": "Rosique-de la Cruz",
+      "is_active": true,
+      "url_name": "Laura_Rosique-de_la_Cruz",
+      "orcid_id": "0000-0001-8503-2527"
+    },
+    {
+      "id": 11379551,
+      "full_name": "Melanie Kolb",
+      "first_name": "Melanie",
+      "last_name": "Kolb",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-3329-3861"
+    },
+    {
+      "id": 11383590,
+      "full_name": "Alba Gonzáles-Posada",
+      "first_name": "Alba",
+      "last_name": "Gonzáles-Posada",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11379564,
+      "full_name": "Abigail Uribe-Martínez",
+      "first_name": "Abigail",
+      "last_name": "Uribe-Martínez",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-7888-9810"
+    },
+    {
+      "id": 11379513,
+      "full_name": "Raul Martell-Dubois",
+      "first_name": "Raul",
+      "last_name": "Martell-Dubois",
+      "is_active": true,
+      "url_name": "Raul_Martell-Dubois",
+      "orcid_id": "0000-0002-7131-7844"
+    },
+    {
+      "id": 10655039,
+      "full_name": "Susana Perera-Valderrama",
+      "first_name": "Susana",
+      "last_name": "Perera-Valderrama",
+      "is_active": true,
+      "url_name": "Susana_Perera-Valderrama",
+      "orcid_id": "0000-0002-7714-9271"
+    },
+    {
+      "id": 11383646,
+      "full_name": "Hansel Caballero-Aragón",
+      "first_name": "Hansel",
+      "last_name": "Caballero-Aragón",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-4306-4042"
+    },
+    {
+      "id": 11379517,
+      "full_name": "Joaquín Rodrigo Garza-Pérez",
+      "first_name": "Joaquín Rodrigo",
+      "last_name": "Garza-Pérez",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0003-4209-3738"
+    },
+    {
+      "id": 11379519,
+      "full_name": "Lorenzo Alvarez-Filip",
+      "first_name": "Lorenzo",
+      "last_name": "Alvarez-Filip",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-5726-7238"
+    },
+    {
+      "id": 11379514,
+      "full_name": "María Isabel Cruz López",
+      "first_name": "María Isabel",
+      "last_name": "Cruz López",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": ""
+    },
+    {
+      "id": 11379544,
+      "full_name": "Rainer Ressl",
+      "first_name": "Rainer",
+      "last_name": "Ressl",
+      "is_active": false,
+      "url_name": "_",
+      "orcid_id": "0000-0002-1317-6916"
+    }
+  ],
+  "custom_fields": [],
+  "figshare_url": "https://figshare.com/articles/dataset/Benthic_coverage_map_of_the_marine_ecosystems_in_Mexican_Caribbean_Cabo_Catoche_-_Xcalak/16728190",
+  "download_disabled": false,
+  "funding": null,
+  "funding_list": [],
+  "version": 2,
+  "status": "public",
+  "size": 84150174,
+  "created_date": "2022-01-25T19:53:06Z",
+  "modified_date": "2023-06-01T22:44:26Z",
+  "is_public": true,
+  "is_confidential": false,
+  "is_metadata_record": false,
+  "metadata_reason": "",
+  "license": {
+    "value": null,
+    "name": null,
+    "url": null
+  },
+  "tags": [
+    "benthic cover",
+    "coral reef structure",
+    "seagrass",
+    "macroalgae",
+    "stumps and boulder",
+    "sediments",
+    "octocorals",
+    "rocky reef",
+    "Mesoamerican Reef System",
+    "Mexican Caribbean",
+    "Earth Sciences not elsewhere classified",
+    "Environmental Sciences not elsewhere classified",
+    "Landscape Ecology",
+    "Marine Biology"
+  ],
+  "keywords": [
+    "benthic cover",
+    "coral reef structure",
+    "seagrass",
+    "macroalgae",
+    "stumps and boulder",
+    "sediments",
+    "octocorals",
+    "rocky reef",
+    "Mesoamerican Reef System",
+    "Mexican Caribbean",
+    "Earth Sciences not elsewhere classified",
+    "Environmental Sciences not elsewhere classified",
+    "Landscape Ecology",
+    "Marine Biology"
+  ],
+  "categories": [],
+  "references": [],
+  "has_linked_file": false,
+  "citation": "Cerdeira-Estrada, Sergio; Martínez-Clorio, Mauricio; Rosique-de la Cruz, Laura; Kolb, Melanie; Gonzáles-Posada, Alba; Uribe-Martínez, Abigail; et al. (2022). Benthic coverage map of the marine ecosystems in Mexican Caribbean: Cabo Catoche - Xcalak. figshare. Dataset. https://doi.org/10.6084/m9.figshare.16728190.v2",
+  "related_materials": [],
+  "is_embargoed": false,
+  "embargo_date": null,
+  "embargo_type": "article",
+  "embargo_title": "",
+  "embargo_reason": "",
+  "embargo_options": [],
+  "id": 16728190,
+  "title": "Benthic coverage map of the marine ecosystems in Mexican Caribbean: Cabo Catoche - Xcalak",
+  "doi": "10.6084/m9.figshare.16728190.v2",
+  "handle": "",
+  "url": "https://api.figshare.com/v2/articles/16728190",
+  "published_date": "2022-01-25T19:53:06Z",
+  "defined_type": 3,
+  "defined_type_name": "dataset",
+  "group_id": null,
+  "url_public_api": "https://api.figshare.com/v2/articles/16728190",
+  "url_public_html": "https://figshare.com/articles/dataset/Benthic_coverage_map_of_the_marine_ecosystems_in_Mexican_Caribbean_Cabo_Catoche_-_Xcalak/16728190",
+  "timeline": {},
+  "resource_title": null,
+  "resource_doi": null
+}

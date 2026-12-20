@@ -17,17 +17,27 @@ Press P for Pan or O for Orbit. Move the camera with W A S D or Shift + arrows. 
 
 A [peak excerpt](../reports/three.html?case=c-29&view=rig) opens at the saved frame nearest its strongest 240 Hz rope load, with that rope selected. **Peak pull** finds the selected component's highest 24 Hz sample within the clip. The nearest frame can differ from the numerical peak by half a frame. The [comparison study](limits.md) describes the assumptions behind the reference loads.
 
+## The bay
+
+[**Bay**](../reports/three.html?case=case1&view=bay&frame=89) pulls back to the reef, lagoon and shore around the modelled reach. The bed follows the CONABIO satellite depths and is coloured by its mapped benthic cover. The land uses the Sentinel-2 image, muted Copernicus relief and OpenStreetMap coast, buildings, roads and pools. The mapped barrier route and its 68 surface GPS marks are drawn at the waterline. The line is left open where the simulated screen stands.
+
+Click or tap the ground to read its depth, seabed cover, latitude and longitude, and whether that cell is surveyed, interpolated across a gap, land or drawn past the survey's optical limit. The note under the chart gives the surveyed depth at the selected anchor beside the level depth used for the loads.
+
+**Layers** adds a **Survey** group, off by default: 1 m depth contours, the echo and laser soundings, and a hatch over unsurveyed bed. [Open the survey view](../reports/three.html?case=case1&view=bay&frame=89&water=2&show=contours,soundings,coverage). **Level the bed under the rig** flattens the drawn bed to the model depth around the reach so the anchors sit on it. Switch it off to see the surveyed bed beneath the same rig. Links carry these choices as `show=` and `level=0`.
+
+The scenery feeds no calculation. Building heights, vegetation, gap fills, the offshore slope and land relief are indicative. Outside the saved wave field the sea is one depth-limited swell train with shoreline wash and whitewater added for appearance. It is not a wave transformation result.
+
 ## What the two renders share
 
 [The Blender waterline model](../models/waterline.blend) supplies the post shafts, bindings, caps, two post floats and seams, the curved screen, lacing, edge lines, two-ring mooring body, eyes, pins and illustrative sargassum. `just export-three` exports its rest mesh, material parameters, UVs, skin weights and 101 joints with Blender's glTF exporter. The resulting GLB is in `build/three/waterline.glb`. A compressed copy in [a local script](../reports/assets/waterline.glb.js) allows the browser to load it even from a file URL.
 
 The browser places the joints and lower buoy eyes from each saved frame. Both renders use the recorded ends of the two bridles and the rope and chain nodes. Axes in the simulation are metres along the reach, shoreward and up. Three.js uses (along, up, −shoreward). Frame zero in the viewer is frame one in Blender. A camera link stores its position and target in Three.js coordinates with vertical field of view 38° and the captured aspect ratio.
 
-The browser draws the net weave, surface, lights, selected-line colours, chain links and bed fittings in real time. The water follows the saved wave phases. Fine ripples, refraction, light patterns and floating plants are visual details. The seaweed layout does not quantify blockage. The schematic seabed uses the run's uniform depth. The survey is a separate scene. Both renders use straight segments for slack bridle branches, so the line shapes do not predict slack loops or chafe. Installed line lengths and eye heights still need measurements.
+The browser draws the net weave, surface, lights, selected-line colours, chain links and bed fittings in real time. The water follows the saved wave phases. Fine ripples, refraction, light patterns and floating plants are visual details. The seaweed layout does not quantify blockage. The loads use the run's uniform depth. The drawn bed follows the survey outside a levelled pad around the reach. Both renders use straight segments for slack bridle branches, so the line shapes do not predict slack loops or chafe. Installed line lengths and eye heights still need measurements.
 
 ## Save an image
 
-The camera button offers a PNG. A standalone copy captures the Three.js frame. With the optional renderer connected, **Blender still** also creates a Cycles image. Toggle **Show 3D preview** to compare the same viewpoint. The still omits interface labels, force colours and illustrative bed sockets.
+The camera button offers a PNG. A standalone copy captures the Three.js frame. With the optional renderer connected, **Blender still** also creates a Cycles image. Toggle **Show 3D preview** to compare the same viewpoint. The still omits interface labels, force colours, illustrative bed sockets and the bay scenery.
 
 From the development shell, use a link produced by **Share view**. The last three arguments are optional and set output, width in pixels and samples.
 
@@ -63,7 +73,7 @@ Restrict access to trusted tailnet devices. Any device allowed to call the servi
 ## Regeneration and checks
 
 - `just waterline` rebuilds the source scene and refreshes its GLB. `just export-three` alone re-exports an edited scene.
-- On Linux, `nix run .#check-viewer` opens the packaged page in headless Chromium. It checks that mouse and touch panning move the camera and target together, that links preserve the camera and layers, and that every anchor remains selectable on phone and desktop layouts.
-- `just three` packages the saved replays. `just verify-three` checks the Blender source hash and uses Three.js to evaluate actual skinned vertices, pin centres and line segments across three animations.
+- On Linux, `nix run .#check-viewer` opens the packaged page in headless Chromium. It checks that mouse and touch panning move the camera and target together, that links preserve the camera and layers, that the bay view reports a depth and levels the bed, and that every anchor remains selectable on phone and desktop layouts.
+- `just three` resamples the site scenery into `reports/assets/site.js` and packages the saved replays. `just verify-three` checks the Blender source hash and uses Three.js to evaluate actual skinned vertices, pin centres and line segments across three animations.
 - `just vendor-three` rebuilds the pinned, locally served Three.js, glTF loader, environment and orbit controls. The [MIT license](../reports/assets/three.LICENSE.txt) travels with the bundle.
 - `just verify-blender` and `just verify-movies` check scene and film outputs separately.

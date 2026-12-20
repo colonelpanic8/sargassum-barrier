@@ -190,12 +190,19 @@ def _json(value: object) -> str:
 
 def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
     template = (VIEW / "viewer.html").read_text(encoding="utf-8")
-    tokens = ("__THREE_CATALOG__", "__THREE_ASSEMBLY__", "__THREE_SEA__", "__THREE_VIEWER__")
+    tokens = (
+        "__THREE_CATALOG__",
+        "__THREE_ASSEMBLY__",
+        "__THREE_SITE__",
+        "__THREE_SEA__",
+        "__THREE_VIEWER__",
+    )
     for token in tokens:
         if template.count(token) != 1:
             raise ValueError(f"Expected exactly one {token} in viewer.html")
     parts = {
         "__THREE_ASSEMBLY__": (VIEW / "assembly.js").read_text(encoding="utf-8"),
+        "__THREE_SITE__": (VIEW / "site.js").read_text(encoding="utf-8"),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
         "__THREE_VIEWER__": (VIEW / "viewer.js").read_text(encoding="utf-8"),
     }

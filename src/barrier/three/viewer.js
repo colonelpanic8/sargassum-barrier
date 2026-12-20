@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, loadBlenderModel, ocean */
+/* global THREE, createAssembly, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -7,11 +7,20 @@ const canvas = el("viewport");
 const query = new URLSearchParams(location.search);
 const layerInputs = [...document.querySelectorAll("[data-part]")];
 const hiddenAtStart = (query.get("hide") || "").split(",");
+const shownAtStart = (query.get("show") || "").split(",");
+// Survey overlays start hidden. A shared link lists the ones to show.
+const optional = ["contours", "soundings", "coverage"];
+// Scenery the Cycles still does not draw.
+const scenic = new Set(["land", "route", "places", ...optional]);
 const layers = {
   hidden: new Set(
     layerInputs
       .map((o) => o.dataset.part)
-      .filter((id) => hiddenAtStart.includes(id)),
+      .filter(
+        (id) =>
+          hiddenAtStart.includes(id) ||
+          (optional.includes(id) && !shownAtStart.includes(id)),
+      ),
   ),
   solo: query.get("solo") === "1",
   colored: query.has("colored")
@@ -29,7 +38,9 @@ let scene,
   assembly,
   blender,
   sea,
-  floor,
+  site,
+  scenery,
+  sky,
   run,
   preset,
   frame,
@@ -39,7 +50,9 @@ let view = "rig",
   chosen = "O3",
   labels = true,
   initializing = true,
-  busy = true;
+  busy = true,
+  levelled = query.get("level") !== "0",
+  probed = null;
 let index = 0,
   peak = 0,
   playing = false,
@@ -53,7 +66,15 @@ const positions = {
   surface: [-1.95, 3.8, 3.15],
   dive: [-2.25, -0.82, 1.85],
   reach: [-28, 62, 79],
+  bay: [-210, 400, 760],
 };
+const wide = () => view === "reach" || view === "bay";
+const kinds = [
+  "Satellite-derived depth, 2010–16 imagery",
+  "No survey here. Drawn by interpolation",
+  "Land. Indicative relief",
+  "Past the survey's optical limit. Drawn slope",
+];
 const point = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const clock = (s) => s.toFixed(2) + " s";
 const current = () => frame.lines.find((l) => l.id === chosen);
@@ -277,10 +298,10 @@ function look() {
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
-  camera = new T.PerspectiveCamera(38, 1, 0.025, 560);
+  camera = new T.PerspectiveCamera(38, 1, 0.025, 16000);
   controls = new T.OrbitControls(camera, canvas);
   controls.minDistance = 0.32;
-  controls.maxDistance = 198;
+  controls.maxDistance = 3600;
   controls.minPolarAngle = 0.025;
   controls.maxPolarAngle = Math.PI - 0.025;
   controls.screenSpacePanning = true;
@@ -302,7 +323,7 @@ function look() {
   scene.environmentIntensity = 0.55;
   room.dispose();
   pmrem.dispose();
-  const sky = new T.Mesh(
+  sky = new T.Mesh(
     new T.SphereGeometry(390, 32, 14),
     new T.ShaderMaterial({
       side: T.BackSide,
@@ -323,32 +344,6 @@ function look() {
   sky.renderOrder = -5;
   sky.frustumCulled = false;
   scene.add(sky);
-  const floorMaterial = new T.ShaderMaterial({
-    side: T.DoubleSide,
-    vertexShader: `varying vec3 v;void main(){vec4 w=modelMatrix*vec4(position,1.);v=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `varying vec3 v;
-   float hash(vec2 a){vec3 p=fract(a.xyx*vec3(.1031,.103,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-   float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
-   void main(){
-     vec2 q=v.xz;
-     float r=length(cameraPosition-v);
-     float a=noise(q*.45)*.52+noise(q*1.16)*.29+noise(q*4.1)*.14+noise(q*21.)*.05;
-     float crest=abs(sin(a*22.+q.x*2.+1.1*sin(q.y*3.)));
-     vec3 rock=mix(vec3(.015,.22,.215),vec3(.155,.51,.425),a);
-     rock+=vec3(.03,.06,.04)*pow(1.-crest,2.)*(1.-smoothstep(12.,25.,r));
-     vec3 color=mix(rock,vec3(.005,.119,.168),smoothstep(4.,23.,r));
-     float sand=noise(q*.07)*.55+noise(q*.19)*.28+noise(q*.61)*.13+noise(q*.013)*.04;
-     vec3 bed=mix(vec3(.013,.15,.21),vec3(.073,.42,.43),smoothstep(.1,.93,sand));
-     color=mix(color,bed,smoothstep(30.,145.,r));
-     gl_FragColor=vec4(color,1.);
-     #include <tonemapping_fragment>
-     #include <colorspace_fragment>
-   }`,
-  });
-  floor = new T.Mesh(new T.PlaneGeometry(1500, 1500), floorMaterial);
-  floor.rotation.x = -Math.PI / 2;
-  floor.position.set(50, -7.12, 0);
-  scene.add(floor);
   canvas.addEventListener("webglcontextlost", (e) => {
     e.preventDefault();
     errorMessage(
@@ -417,6 +412,7 @@ function focus() {
       new THREE.Vector3(0, run.assumptions.freeboard_m, 0),
     );
   if (view === "reach") return new THREE.Vector3(50, -2, 0);
+  if (view === "bay") return new THREE.Vector3(50, 0, -150);
   if (view === "dive")
     return point(leg.bridle_lower[1])
       .lerp(point(leg.bridle_lower[0]), 0.32)
@@ -436,6 +432,7 @@ function setView(next, resetWater = true, measure = false) {
   anchor = focus();
   if (resetWater && (!customWater || measure))
     water = view === "rig" ? 0 : view === "reach" ? 2 : 1;
+  if (resetWater) probe(null);
   if (!customColor) layers.colored = view !== "surface";
   assembly.update(frame, chosen, layers);
   if (resetWater) labels = view !== "surface";
@@ -450,13 +447,10 @@ function setView(next, resetWater = true, measure = false) {
       : new THREE.Vector3(...positions[view]);
   const aspect = camera.aspect;
   if (chosen === "I1" && view === "dive") offset.z *= -1;
-  if (current().bridle_upper[0][0] > 80 && view !== "reach") offset.x *= -1;
+  if (current().bridle_upper[0][0] > 80 && !wide()) offset.x *= -1;
   if (view !== "reach") offset.multiplyScalar(Math.max(1, 1.27 / aspect));
-  controls.maxDistance = Math.max(195, offset.length() * 1.15);
   camera.position.copy(target).add(offset);
   controls.target.copy(target);
-  camera.far = Math.max(500, offset.length() * 3.5);
-  camera.updateProjectionMatrix();
   sea?.dispose();
   sea = ocean();
   syncLayers();
@@ -470,6 +464,7 @@ function resize() {
   renderer.setSize(w, h, false);
   const previous = camera.aspect;
   camera.aspect = w / h;
+  camera.updateProjectionMatrix();
   if (run && !busy) {
     if (
       view === "reach" &&
@@ -486,12 +481,7 @@ function resize() {
     offset.multiplyScalar(
       Math.max(1, f / camera.aspect) / Math.max(1, f / previous),
     );
-    controls.maxDistance = Math.max(195, offset.length() * 1.15);
-    camera.far = Math.max(500, offset.length() * 3.5);
     camera.position.copy(controls.target).add(offset);
-  }
-  camera.updateProjectionMatrix();
-  if (run && !busy) {
     controls.update();
     paint();
     plot();
@@ -500,26 +490,48 @@ function resize() {
 function paint() {
   if (!renderer || !run || !frame || !sea || busy) return;
   const leg = current();
+  // Keep depth precision for distant shallows when the camera pulls back.
+  const range = camera.position.distanceTo(controls.target);
+  const near = clamp(0.012 * range, 0.025, 8);
+  if (Math.abs(near - camera.near) > 0.05 * camera.near) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+  sky.position.copy(camera.position);
+  sky.scale.setScalar((0.9 * camera.far) / 390);
   sea.update(frame.t_s, water, point(leg.bridle_lower[0]));
-  floor.visible = !layers.hidden.has("bed");
+  const under = sea.immersed();
+  scenery.update({
+    t: frame.t_s,
+    depthM: run.depth_m,
+    levelled,
+    immersed: under,
+    wet: +(water !== 2),
+    hidden: layers.hidden,
+  });
   assembly.rafts(
     frame,
     sea,
     water === 1 && canShowRafts() && !layers.hidden.has("rafts"),
   );
-  scene.fog.density = view === "reach" ? 0.0025 : 0.012;
+  scene.fog.density =
+    under > 0.5 ? (wide() ? 0.0025 : 0.012) : wide() ? 0.0004 : 0.0012;
   renderer.render(scene, camera);
+  placeNames(range);
+  compass();
+  probeLabel();
   el("water").querySelector("span").textContent = waterNames[water];
   el("water").setAttribute(
     "aria-label",
     waterNames[water] + " · Change water display",
   );
   el("labels").setAttribute("aria-pressed", String(labels));
-  el("labels").title =
-    view === "reach" ? "Label moorings" : "Label buoy fittings";
+  el("labels").title = wide() ? "Label moorings" : "Label buoy fittings";
   el("labels").setAttribute("aria-label", el("labels").title);
   const legend = el("anchors");
   legend.hidden = !labels || view !== "reach" || layers.hidden.has("anchors");
+  // Six buttons collapse onto one spot at bay scale.
+  if (range > 1200) legend.hidden = true;
   if (!legend.hidden)
     frame.lines.forEach((l, i) => {
       const p = point(l.nodes[0]).project(camera);
@@ -551,8 +563,7 @@ function paint() {
       Math.abs(p.x) > 0.81 || Math.abs(p.y) > 0.76 || p.z > 1;
   }
   const pins = el("pins");
-  pins.hidden =
-    !labels || view === "reach" || measuring || layers.hidden.has("hardware");
+  pins.hidden = !labels || wide() || measuring || layers.hidden.has("hardware");
   if (!pins.hidden) {
     const base = point(leg.bridle_upper[0]).project(camera);
     let lastY = -Infinity;
@@ -579,6 +590,151 @@ function paint() {
       tag.style.top = y + "px";
     }
   }
+}
+function onScreen(p) {
+  const s = p.clone().project(camera);
+  return {
+    x: (1 + s.x) * 0.5 * canvas.clientWidth,
+    y: (1 - s.y) * 0.5 * canvas.clientHeight,
+    visible: s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1,
+  };
+}
+const depthText = (h) =>
+  h < 0 ? (-h).toFixed(1) + " m deep" : h.toFixed(1) + " m above the sea";
+let noted;
+function siteNote(leg) {
+  const [x, y] = leg.nodes[0];
+  const key = leg.id + run.depth_m + x + y;
+  if (key === noted || !scenery) return;
+  noted = key;
+  const here = scenery.describe(x, y);
+  el("site-note").textContent =
+    "Survey at the " +
+    leg.id +
+    " anchor: " +
+    depthText(here.height) +
+    (here.cover ? " over " + here.cover.toLowerCase() : "") +
+    ". The loads assume a level " +
+    run.depth_m +
+    " m bed.";
+}
+function placeNames(range) {
+  const box = el("places");
+  box.hidden =
+    !labels || layers.hidden.has("places") || range < 70 || water === 0;
+  if (box.hidden) return;
+  if (!box.children.length)
+    for (const [name, rank, x, y] of [
+      ["Modelled 100 m reach", 0, 50, 0],
+      ...scenery.places,
+    ]) {
+      const tag = document.createElement("span");
+      tag.textContent = name;
+      tag.dataset.rank = rank;
+      tag.place = new THREE.Vector3(
+        x,
+        rank ? Math.max(0, scenery.surveyed(x, y)) + 14 : 4,
+        -y,
+      );
+      box.append(tag);
+    }
+  const taken = [];
+  for (const tag of box.children) {
+    const rank = +tag.dataset.rank;
+    const at = onScreen(tag.place);
+    const away = camera.position.distanceTo(tag.place);
+    const { top, bottom, left, right } = clearFrame();
+    tag.hidden =
+      !at.visible ||
+      at.y < top ||
+      at.y > bottom ||
+      at.x < left + 40 ||
+      at.x > right - 40 ||
+      (rank === 0 && range < 260) ||
+      (rank === 3 && away > 800) ||
+      taken.some(
+        ([x, y]) => Math.abs(x - at.x) < 120 && Math.abs(y - at.y) < 22,
+      );
+    if (tag.hidden) continue;
+    taken.push([at.x, at.y]);
+    tag.style.left = at.x + "px";
+    tag.style.top = at.y + "px";
+  }
+}
+function compass() {
+  const side = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+  const ahead = camera.getWorldDirection(new THREE.Vector3()).setY(0);
+  if (ahead.lengthSq() < 1e-6)
+    ahead.setFromMatrixColumn(camera.matrixWorld, 1).setY(0);
+  const turn = Math.atan2(
+    scenery.north.dot(side),
+    scenery.north.dot(ahead.normalize()),
+  );
+  el("needle").style.transform = "rotate(" + turn + "rad)";
+}
+function probe(p) {
+  probed = p;
+  scenery.pin.visible = Boolean(p);
+  el("probe").hidden = !p;
+  if (!p) return;
+  const here = scenery.describe(p.x, -p.z);
+  scenery.pin.position.copy(p);
+  const fix = scenery.nearFix(here.x, here.y);
+  el("probe-depth").textContent =
+    depthText(here.height) +
+    (here.kind !== 2 && here.cover ? " · " + here.cover : "");
+  el("probe-place").textContent =
+    Math.abs(here.latitude).toFixed(5) +
+    "° N  " +
+    Math.abs(here.longitude).toFixed(5) +
+    "° W";
+  el("probe-source").textContent =
+    (fix ? "Surface GPS mark " + fix + " · " : "") + kinds[here.kind];
+}
+function probeLabel() {
+  if (!probed) return;
+  const at = onScreen(probed);
+  const tag = el("probe");
+  tag.style.visibility = at.visible ? "" : "hidden";
+  tag.style.left = clamp(at.x, 120, canvas.clientWidth - 120) + "px";
+  tag.style.top = at.y + "px";
+  scenery.pin.scale.setScalar(
+    Math.max(0.12, 0.012 * camera.position.distanceTo(probed)),
+  );
+}
+// A click or tap that does not drag reads the ground under the pointer.
+function bindProbe() {
+  let down = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    down =
+      e.isPrimary && e.button === 0
+        ? [e.clientX, e.clientY, e.timeStamp]
+        : null;
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (
+      !down ||
+      busy ||
+      Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 ||
+      e.timeStamp - down[2] > 450
+    )
+      return;
+    const area = canvas.getBoundingClientRect();
+    const ray = new THREE.Raycaster();
+    ray.setFromCamera(
+      new THREE.Vector2(
+        ((e.clientX - area.left) / area.width) * 2 - 1,
+        1 - ((e.clientY - area.top) / area.height) * 2,
+      ),
+      camera,
+    );
+    probe(scenery.probe(ray.ray));
+    paint();
+  });
+  el("close-probe").onclick = () => {
+    probe(null);
+    paint();
+  };
 }
 let series = [],
   high = 0;
@@ -665,6 +821,7 @@ function show(i) {
   el("upper").textContent = kN(leg.bridle_upper_N);
   el("lower").textContent = kN(leg.bridle_lower_N);
   el("anchor").textContent = kN(leg.anchor_N);
+  siteNote(leg);
   el("rope").textContent = kN(leg.tension_N);
   el("timeText").textContent = kN(series[index]) + " kN";
   if (!busy) {
@@ -748,10 +905,12 @@ async function acceptBarrierCase(id, data) {
     const stream = new Blob([binary])
       .stream()
       .pipeThrough(new DecompressionStream("deflate"));
-    const [next, model] = await Promise.all([
+    const [next, model, place] = await Promise.all([
       new Response(stream).json(),
       (blender ??= loadBlenderModel()),
+      (site ??= loadSite()),
     ]);
+    scenery ??= createSite(scene, place, rippleMap());
     if (id !== preset) return;
     if (!next.assumptions?.bridle || !next.frames?.[0]?.lines[0]?.bridle_upper)
       throw new Error("This run has no bridle geometry.");
@@ -759,7 +918,6 @@ async function acceptBarrierCase(id, data) {
     sea?.dispose();
     sea = null;
     run = next;
-    floor.position.y = -run.depth_m - 0.045;
     el("station").replaceChildren();
     frame = run.frames[0];
     const ids = frame.lines.map((l) => l.id);
@@ -828,7 +986,7 @@ async function acceptBarrierCase(id, data) {
     const state = (q.get("camera") || "").split(",").map(Number);
     if (
       state.length === 6 &&
-      state.every((n) => Number.isFinite(n) && Math.abs(n) < 500)
+      state.every((n) => Number.isFinite(n) && Math.abs(n) < 9000)
     ) {
       const pos = new THREE.Vector3(...state.slice(0, 3)),
         target = new THREE.Vector3(...state.slice(3));
@@ -885,6 +1043,8 @@ function viewLink() {
     drag: canvas.dataset.drag,
     labels: +labels,
     colored: +layers.colored,
+    show: optional.filter((id) => !layers.hidden.has(id)),
+    level: +levelled,
   }))
     url.searchParams.set(k, v);
   return url.href;
@@ -1006,6 +1166,7 @@ function bindStills() {
     if (busy) return;
     play(false);
     const pose = cameraSettings();
+    pose.hide = pose.hide.filter((id) => !scenic.has(id));
     const data = JSON.stringify(pose);
     if (pending || (rendered && last === data)) {
       dialog.showModal();
@@ -1063,7 +1224,7 @@ function bindStills() {
       rendered = URL.createObjectURL(await result.blob());
       display(true);
       status.textContent =
-        "Blender Cycles · Natural line colours. Labels and illustrative bed fittings are omitted.";
+        "Blender Cycles · Natural line colours. Labels, illustrative bed fittings and the surrounding bay are omitted.";
     } catch {
       status.textContent =
         "Blender could not complete this still. The 3D preview is available to save. Close and try again.";
@@ -1090,6 +1251,7 @@ function syncLayers() {
   el("solo").checked = layers.solo;
   el("colored").checked = layers.colored;
   el("surface-water").checked = water !== 2;
+  el("level").checked = levelled;
   for (const input of layerInputs) {
     const id = input.dataset.part;
     input.disabled = id === "rafts" && (!canShowRafts() || water !== 1);
@@ -1097,7 +1259,9 @@ function syncLayers() {
   }
   el("layers").classList.toggle(
     "filtered",
-    layers.hidden.size > 0 || layers.solo,
+    layers.solo ||
+      layers.hidden.size !== optional.length ||
+      optional.some((id) => !layers.hidden.has(id)),
   );
 }
 function layerPanel(open) {
@@ -1136,12 +1300,14 @@ function bindLayers() {
     } else if (id === "surface-water") {
       water = checked ? 1 : 2;
       customWater = true;
-    } else if (checked) layers.hidden.delete(dataset.part);
+    } else if (id === "level") levelled = checked;
+    else if (checked) layers.hidden.delete(dataset.part);
     else layers.hidden.add(dataset.part);
     apply();
   };
   el("restore").onclick = () => {
-    layers.hidden.clear();
+    layers.hidden = new Set(optional);
+    levelled = true;
     layers.solo = false;
     customWater = false;
     water = 1;
@@ -1151,6 +1317,7 @@ function bindLayers() {
 function bind() {
   bindLayers();
   bindStills();
+  bindProbe();
   const groups = new Map();
   for (const [id, { title, group }] of Object.entries(catalog)) {
     if (!groups.has(group)) {

@@ -94,6 +94,41 @@ async function desktop(page) {
   );
 }
 
+async function bay(page) {
+  await page.click('[data-view="bay"]');
+  await page.click("#layers");
+  await page.check("[data-part=contours]");
+  await page.uncheck("#level");
+  await page.click("#close-layers");
+  const r = await page.locator("#viewport").boundingBox();
+  await page.mouse.click(r.x + r.width * 0.45, r.y + r.height * 0.5);
+  const reading = await page.innerText("#probe");
+  assert.match(reading, /m (deep|above the sea)/);
+  assert.match(reading, /° N/);
+  await open(page, (await pose(page)).link);
+  assert.equal(
+    await page.getAttribute('[data-view="bay"]', "aria-pressed"),
+    "true",
+  );
+  assert(await page.isChecked("[data-part=contours]"));
+  assert(!(await page.isChecked("[data-part=soundings]")));
+  assert(!(await page.isChecked("#level")));
+  const bed = () =>
+    page.evaluate(() => [
+      scenery.shown(50, 0),
+      scenery.surveyed(50, 0),
+      -run.depth_m - 0.045,
+    ]);
+  let [shown, surveyed, level] = await bed();
+  assert.equal(shown, surveyed);
+  assert(Math.abs(surveyed - level) < 0.5, "The reach left the surveyed depth");
+  await page.click("#layers");
+  await page.check("#level");
+  [shown, , level] = await bed();
+  assert(Math.abs(shown - level) < 1e-6);
+  console.log("Verified the bay view, depth reading and levelled bed.");
+}
+
 async function touch(page) {
   await open(page);
   const before = await pose(page);
@@ -198,7 +233,10 @@ async function main() {
         await closeup(page);
         await open(page);
         await reach(page);
-      } else await desktop(page);
+      } else {
+        await desktop(page);
+        await bay(page);
+      }
       await page.close();
     }
     assert.deepEqual(errors, []);

@@ -19,7 +19,8 @@ MODELS = {
 }
 LEGS = {"O1", "O2", "O3", "O4", "O5", "I1"}
 LAYERS = set(
-    "bed rafts net edge posts floats buoys hardware upper lower rope chain anchors".split()
+    "bed rafts net edge posts floats buoys hardware upper lower rope chain anchors "
+    "land route places contours soundings coverage".split()
 )
 
 

@@ -795,9 +795,95 @@
         }
       }
       #anchors,
+      #places,
       #dipLabel {
         pointer-events: none;
         position: absolute;
+      }
+      #places {
+        inset: 0;
+        overflow: hidden;
+      }
+      #places span {
+        position: absolute;
+        transform: translate(-50%, -50%);
+        white-space: nowrap;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        color: #fff;
+        text-shadow:
+          0 1px 2px #00141fd9,
+          0 0 6px #00141f99;
+      }
+      #places span[data-rank="0"] {
+        color: var(--warm);
+      }
+      #places span[data-rank="3"] {
+        font-weight: 500;
+        font-size: 11px;
+      }
+      #probe {
+        position: absolute;
+        transform: translate(-50%, calc(-100% - 14px));
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 1px 10px;
+        padding: 8px 6px 8px 11px;
+        font-size: 12px;
+        max-width: 236px;
+      }
+      #probe b {
+        font-size: 13px;
+        align-self: center;
+      }
+      #probe .icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        justify-content: center;
+      }
+      #probe .icon svg {
+        width: 13px;
+        height: 13px;
+      }
+      #probe span,
+      #probe small {
+        grid-column: 1/-1;
+        padding-right: 5px;
+      }
+      #probe small {
+        color: var(--dim);
+        font-size: 11px;
+      }
+      #compass {
+        position: relative;
+        width: 34px;
+        height: 34px;
+        display: grid;
+        place-items: center;
+        color: var(--dim);
+        font-size: 9px;
+        font-weight: 700;
+      }
+      #compass svg {
+        position: absolute;
+        width: 26px;
+        height: 26px;
+        color: var(--warm);
+        stroke: var(--dim);
+        stroke-width: 1.2;
+      }
+      #compass span {
+        position: relative;
+        top: 12px;
+        left: 12px;
+      }
+      /* The tool column has no spare height on the smallest screens. */
+      @media (max-width: 350px), (max-height: 600px) {
+        #compass {
+          display: none;
+        }
       }
       #anchors {
         inset: 0;
@@ -1320,6 +1406,10 @@
         }
       }
       @media (max-width: 350px) {
+        [data-view="reach"] {
+          text-transform: capitalize;
+        }
+        [data-view="reach"] span,
         #navigation .zoom span {
           display: none;
         }
@@ -1454,6 +1544,15 @@
           aria-describedby="gesture"
         ></canvas>
         <div id="anchors" hidden></div>
+        <div id="places" aria-hidden="true" hidden></div>
+        <div id="probe" class="hud" role="status" hidden>
+          <b id="probe-depth"></b>
+          <button id="close-probe" class="icon" aria-label="Clear the reading">
+            <svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18" /></svg>
+          </button>
+          <span id="probe-place"></span>
+          <small id="probe-source"></small>
+        </div>
         <div id="dipLabel" class="hud" hidden></div>
         <div id="pins" aria-hidden="true">
           <div class="pin" id="top-pin"><i></i><b>Upper eye</b></div>
@@ -1463,9 +1562,19 @@
           <button data-view="rig" aria-pressed="true">Connections</button>
           <button data-view="surface" aria-pressed="false">Waterline</button>
           <button data-view="dive" aria-pressed="false">Underwater</button>
-          <button data-view="reach" aria-pressed="false">Full reach</button>
+          <button data-view="reach" aria-pressed="false">
+            <span>Full </span>reach
+          </button>
+          <button data-view="bay" aria-pressed="false">Bay</button>
         </div>
         <div class="tools hud">
+          <div id="compass" title="North" aria-hidden="true">
+            <svg id="needle" viewBox="0 0 24 24">
+              <path d="M12 2.5 15.5 12h-7z" fill="currentColor" stroke="none" />
+              <path d="M8.5 12 12 21.5 15.5 12" />
+            </svg>
+            <span>N</span>
+          </div>
           <button
             id="layers"
             class="control"
@@ -1615,6 +1724,34 @@
             <label><input type="checkbox" id="surface-water" />Water</label>
             <label><input type="checkbox" data-part="rafts" />Sargassum</label>
             <label><input type="checkbox" data-part="bed" />Seabed</label>
+            <label
+              ><input type="checkbox" data-part="land" />Land &amp;
+              buildings</label
+            >
+            <label
+              ><input type="checkbox" data-part="route" />Mapped route &amp; GPS
+              marks</label
+            >
+            <label
+              ><input type="checkbox" data-part="places" />Place names</label
+            >
+            <div class="kicker">Survey</div>
+            <label
+              ><input type="checkbox" data-part="contours" />Depth contours · 1
+              m</label
+            >
+            <label
+              ><input type="checkbox" data-part="soundings" />Echo &amp; laser
+              soundings</label
+            >
+            <label
+              ><input type="checkbox" data-part="coverage" />Unsurveyed
+              bed</label
+            >
+            <label
+              ><input type="checkbox" id="level" />Level the bed under the
+              rig</label
+            >
             <div class="kicker">Barrier</div>
             <label><input type="checkbox" data-part="net" />Net mesh</label>
             <label
@@ -1709,6 +1846,7 @@
             The net meets each post from top to foot. The upper tie goes to the
             top of the buoy. The lower tie and anchor rope share its bottom eye.
           </p>
+          <p id="site-note"></p>
           <p>
             Estimated geometry and loads. This simulation gives no operating
             limit.
@@ -1817,10 +1955,11 @@
         still need field measurements.
       </p>
       <p>
-        The <b>100 m reach</b> uses uniform depth. Shoreward current is
-        positive. The net follows the waves unless the case allows free heave.
-        The water uses the saved wave phases, with fine ripples added for
-        appearance. Floating sargassum is illustrative.
+        The <b>100 m reach</b> uses uniform depth. The drawn bed is levelled to
+        that depth around the rig and follows the survey elsewhere. Shoreward
+        current is positive. The net follows the waves unless the case allows
+        free heave. The water uses the saved wave phases, with fine ripples
+        added for appearance. Floating sargassum is illustrative.
       </p>
       <p>
         The net, lacing, posts, floats and buoy fittings come from
@@ -1829,6 +1968,22 @@
         chains from their recorded positions. Water and light use real-time
         shaders. Use Layers to take the assembly apart, then Share view to keep
         your settings.
+      </p>
+      <p>
+        The surroundings are scenery and feed no calculation. Click or tap the
+        ground for its depth, cover and position. Depths come from
+        <a href="https://doi.org/10.6084/m9.figshare.17868773.v4"
+          >CONABIO satellite bathymetry</a
+        >
+        and seabed cover from its
+        <a href="https://doi.org/10.6084/m9.figshare.16728190.v2">benthic map</a
+        >. Gaps and the offshore slope are interpolated for display. Land colour
+        contains modified Copernicus Sentinel data 2026. Land relief is muted
+        from Copernicus DEM GLO-30. Coast, buildings and roads are ©
+        <a href="https://www.openstreetmap.org/copyright"
+          >OpenStreetMap contributors</a
+        >. Building heights, vegetation and whitewater are indicative. The saved
+        wave field is drawn within 150 m of the rig.
       </p>
       <p>
         Forces are in kilonewtons. Select a force to plot its history. Peak pull
@@ -1861,8 +2016,10 @@
     </script>
     <script src="assets/three.min.js"></script>
     <script src="assets/waterline.glb.js"></script>
+    <script src="assets/site.js"></script>
     <script>
       __THREE_ASSEMBLY__;
+      __THREE_SITE__;
       __THREE_SEA__;
     </script>
     <script>
