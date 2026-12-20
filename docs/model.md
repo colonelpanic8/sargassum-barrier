@@ -1,6 +1,6 @@
 # How the barrier model works
 
-This is a test of the modelling workflow and of sensitivity to assumptions. The current calculation has six idealized mooring legs and a flexible 100 m screen. There is no line-by-line model of the entire installation. The results cannot support anchor sizing, working loads, removal criteria, navigation or failure forecasts.
+This is a test of the modelling workflow and of sensitivity to assumptions. The current calculation has six idealized mooring legs and a flexible 100 m screen. A second calculation repeats that leg pattern along [the whole mapped route](#the-whole-mapped-route) at assumed positions. There is no line-by-line model of the installation as built. The results cannot support anchor sizing, working loads, removal criteria, navigation or failure forecasts.
 
 ## Evidence and geometry
 
@@ -85,6 +85,23 @@ The [table](../data/derived/sim/summary.csv) contains separate maxima over ten s
 - A 0.75 m/s reversed current alone puts the 12.40 kN peak at I1. In this short model one inshore leg can take most of the reverse load. This is particularly sensitive to the missing neighbouring spans.
 
 The [long records](../data/derived/longrun/README.md) compare 24 Hz and 240 Hz peaks and different observation windows. The [conditional load search](limits.md) brackets reference crossings. The [freeboard study](freeboard.md) tests a change in function that can occur even without a material break.
+
+## The whole mapped route
+
+`just route` moves the 670 m of the mapped main line that fits whole 1 m stations about its midpoint. It exists to show the complete barrier responding. Every leg position is assumed.
+
+| Assumed element | Representation |
+| --- | --- |
+| Screen | 671 posts at 1 m on the mapped line, with the pilot's stiffness, damping, inertia and drag. |
+| Legs | The pilot pattern repeated from the route midpoint: 27 offshore legs every 25 m and 7 inshore legs every 100 m, none within 5 m of an end. Anchors lie 20 m from the line along its local normal. |
+| Bed | Each anchor takes the satellite depth interpolated at its own position, 5.9 to 10.2 m. Its chain lies on a flat bed at that depth. Depth along the screen is 6.2 to 9.7 m. |
+| Motion | Every post moves along the pilot's shoreward axis and follows the passing surface. Posts do not slide along the route. |
+| Forcing | Current, wind and one regular wave travel along that same axis. Drag uses the flow component normal to the local screen, which turns up to 5° from the pilot. The wavenumber uses the median 7.1 m depth. Amplitude is capped at 0.39 times the local depth, which Case 1 never reaches. |
+| Ends | Free except for their legs, with 10 m of screen beyond the last one. No terminal anchor or shore connection. |
+
+MoorDyn has a single flat bed, so each leg is lowered by the difference between that level and its own anchor depth, then raised again in the saved positions. A common direction of travel keeps the kinks in the mapped line from stretching the net as it surges. It also removes any load path along the barrier through its curvature.
+
+In Case 1 the offshore rope peaks range from 21.0 kN at the northern end leg to 30.9 kN. The inshore legs stay slack and the net peaks at 59.2 kN. The pilot gives 29.4 kN and 56.7 kN for the same weather. [Leg peaks](../data/derived/route/case1-legs.csv) list every assumed position and depth. To replace the rule, list measured legs under `moorings` in the [route inputs](../data/illustrative-route.json) with an ID, side, chainage from the southern end and optional rope, chain and offset lengths, then rerun. The saved case keeps the middle 100 m in the pilot's layout for the [viewer](interactive.md#the-bay) and thins the other 28 legs for drawing. Free heave and directional seas are not available along the route.
 
 ## What remains unresolved
 

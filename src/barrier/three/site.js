@@ -536,7 +536,7 @@ function createSite(scene, site, ripples) {
   const route = group("Mapped barrier route");
   {
     const shades = { main: 0xff6a1f, extension: 0xffb347, auxiliary: 0xcfe2e8 };
-    const floats = [];
+    const floats = { main: [], extension: [] };
     // The simulated screen stands in for the mapped line along its own 100 m.
     const modelled = (p) => p.x > -1 && p.x < 101 && Math.abs(p.z) < 4;
     for (const { role, xy } of site.routes) {
@@ -563,27 +563,31 @@ function createSite(scene, site, ripples) {
         }),
       );
       drawn.frustumCulled = false;
+      drawn.userData.role = role;
       route.add(drawn);
       if (role === "auxiliary") continue;
       for (let k = 1; k < line.length; k++) {
         const span = line[k].distanceTo(line[k - 1]);
         for (let d = 0.5; d < span; d += 1) {
           const p = line[k - 1].clone().lerp(line[k], d / span);
-          if (!modelled(p)) floats.push(p);
+          if (!modelled(p)) floats[role].push(p);
         }
       }
     }
-    const beads = new T.InstancedMesh(
-      new T.SphereGeometry(0.19, 8, 6),
-      new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.6 }),
-      floats.length,
-    );
     const matrix = new T.Matrix4();
-    floats.forEach((p, k) =>
-      beads.setMatrixAt(k, matrix.setPosition(p.x, 0.12, p.z)),
-    );
-    beads.frustumCulled = false;
-    route.add(beads);
+    for (const [role, places] of Object.entries(floats)) {
+      const beads = new T.InstancedMesh(
+        new T.SphereGeometry(0.19, 8, 6),
+        new T.MeshStandardMaterial({ color: 0xf2600f, roughness: 0.6 }),
+        places.length,
+      );
+      places.forEach((p, k) =>
+        beads.setMatrixAt(k, matrix.setPosition(p.x, 0.12, p.z)),
+      );
+      beads.frustumCulled = false;
+      beads.userData.role = role;
+      route.add(beads);
+    }
     const marks = new T.InstancedMesh(
       new T.SphereGeometry(0.3, 10, 8),
       new T.MeshStandardMaterial({ color: 0xfff6e8, roughness: 0.5 }),
@@ -698,7 +702,7 @@ function createSite(scene, site, ripples) {
       const b = (site.frame.grid_bearing_deg * Math.PI) / 180;
       return new T.Vector3(Math.cos(b), 0, -Math.sin(b));
     })(),
-    update({ t, depthM, levelled, immersed, wet, hidden }) {
+    update({ t, depthM, levelled, immersed, wet, hidden, whole }) {
       depth = depthM;
       level = levelled ? 1 : 0;
       uniforms.clockS.value = t;
@@ -713,6 +717,9 @@ function createSite(scene, site, ripples) {
       ground.visible = !(hidden.has("bed") && hidden.has("land"));
       town.visible = canopy.visible = !hidden.has("land");
       route.visible = !hidden.has("route");
+      // A whole-route run draws its own moving screen in place of the mapped main line.
+      for (const part of route.children)
+        if (part.userData.role === "main") part.visible = !whole;
       checks.visible = !hidden.has("soundings");
     },
   };

@@ -25,6 +25,8 @@ Click or tap the ground to read its depth, seabed cover, latitude and longitude,
 
 **Layers** adds a **Survey** group, off by default: 1 m depth contours, the echo and laser soundings, and a hatch over unsurveyed bed. [Open the survey view](../reports/three.html?case=case1&view=bay&frame=89&water=2&show=contours,soundings,coverage). **Level the bed under the rig** flattens the drawn bed to the model depth around the reach so the anchors sit on it. Switch it off to see the surveyed bed beneath the same rig. Links carry these choices as `show=` and `level=0`.
 
+[**Whole barrier · Case 1**](../reports/three.html?case=route-case1&view=bay&frame=89) replaces the mapped main line with a screen that moves along its whole length on 34 assumed moorings. Its middle 100 m uses the detailed Blender rig, with the six legs there named O1 to O5 and I1 as in the pilot. The rest is drawn as a plain screen with post floats, buoys and lines. These legs rest on the surveyed bed, so the drawn bed is not levelled for this case. The [model notes](model.md#the-whole-mapped-route) list the assumptions.
+
 The scenery feeds no calculation. Building heights, vegetation, gap fills, the offshore slope and land relief are indicative. Outside the saved wave field the sea is one depth-limited swell train with shoreline wash and whitewater added for appearance. It is not a wave transformation result.
 
 ## What the two renders share

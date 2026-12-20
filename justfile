@@ -27,6 +27,10 @@ transect:
 simulate case="":
     python -m barrier.simulate {{ if case == "" { "" } else { "--case " + quote(case) } }}
 
+# Move the whole mapped route on assumed moorings and cut its middle 100 m for the viewer.
+route case="case1":
+    python -m barrier.route {{ quote(case) }}
+
 # Compare custom regular wave, wind, current and blockage cases locally.
 scenarios csv="data/examples/weather-cases.csv" seconds="10":
     OPENBLAS_NUM_THREADS=1 python -m barrier.scenarios {{ quote(csv) }} --duration {{ quote(seconds) }}
@@ -114,6 +118,7 @@ verify-three:
     node --check src/barrier/three/viewer.js
     node --check src/barrier/three/sea.js
     node --check src/barrier/three/site.js
+    node --check src/barrier/three/route.js
     node scripts/check_three.cjs
 
 # Repeat the numerical convergence checks, limiting cases and parameter variations.
@@ -121,7 +126,7 @@ validate jobs="1":
     python -m barrier.validation --jobs {{ quote(jobs) }}
 
 # Rebuild the survey, weather and simulation reports without rendering.
-build: export map weather simulate replay waves loads clearance screening film
+build: export map weather simulate route replay waves loads clearance screening film
 
 # Prepare metric coordinates and a texture for Blender.
 scene:

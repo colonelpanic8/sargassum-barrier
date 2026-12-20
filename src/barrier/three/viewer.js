@@ -1,4 +1,4 @@
-/* global THREE, createAssembly, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
+/* global THREE, createAssembly, createRoute, loadBlenderModel, ocean, loadSite, createSite, rippleMap */
 "use strict";
 const el = (id) => document.getElementById(id);
 const catalog = JSON.parse(el("catalog").textContent);
@@ -52,6 +52,7 @@ let view = "rig",
   initializing = true,
   busy = true,
   levelled = query.get("level") !== "0",
+  barrier,
   probed = null;
 let index = 0,
   peak = 0,
@@ -434,7 +435,7 @@ function setView(next, resetWater = true, measure = false) {
     water = view === "rig" ? 0 : view === "reach" ? 2 : 1;
   if (resetWater) probe(null);
   if (!customColor) layers.colored = view !== "surface";
-  assembly.update(frame, chosen, layers);
+  pose();
   if (resetWater) labels = view !== "surface";
   byView.forEach((b) =>
     b.setAttribute("aria-pressed", String(b.dataset.view === view)),
@@ -508,6 +509,7 @@ function paint() {
     immersed: under,
     wet: +(water !== 2),
     hidden: layers.hidden,
+    whole: Boolean(run.route),
   });
   assembly.rafts(
     frame,
@@ -602,21 +604,36 @@ function onScreen(p) {
 const depthText = (h) =>
   h < 0 ? (-h).toFixed(1) + " m deep" : h.toFixed(1) + " m above the sea";
 let noted;
+function pose() {
+  assembly.update(frame, chosen, layers);
+  barrier?.update(frame, layers);
+}
 function siteNote(leg) {
   const [x, y] = leg.nodes[0];
   const key = leg.id + run.depth_m + x + y;
   if (key === noted || !scenery) return;
   noted = key;
   const here = scenery.describe(x, y);
-  el("site-note").textContent =
-    "Survey at the " +
-    leg.id +
-    " anchor: " +
-    depthText(here.height) +
-    (here.cover ? " over " + here.cover.toLowerCase() : "") +
-    ". The loads assume a level " +
-    run.depth_m +
-    " m bed.";
+  el("site-note").textContent = run.route
+    ? "The " +
+      leg.id +
+      " anchor rests on the surveyed bed, " +
+      (-leg.nodes[0][2]).toFixed(1) +
+      " m deep" +
+      (here.cover ? " over " + here.cover.toLowerCase() : "") +
+      ". All " +
+      run.route.legs.length +
+      " leg positions along the " +
+      Math.round(run.route.length_m) +
+      " m route are assumed."
+    : "Survey at the " +
+      leg.id +
+      " anchor: " +
+      depthText(here.height) +
+      (here.cover ? " over " + here.cover.toLowerCase() : "") +
+      ". The loads assume a level " +
+      run.depth_m +
+      " m bed.";
 }
 function placeNames(range) {
   const box = el("places");
@@ -638,6 +655,9 @@ function placeNames(range) {
       );
       box.append(tag);
     }
+  box.firstChild.textContent = run.route
+    ? "Detailed 100 m section"
+    : "Modelled 100 m reach";
   const taken = [];
   for (const tag of box.children) {
     const rank = +tag.dataset.rank;
@@ -802,7 +822,7 @@ function plot() {
 function show(i) {
   index = clamp(i, 0, run.frames.length - 1);
   frame = run.frames[index];
-  assembly.update(frame, chosen, layers);
+  pose();
   const target = focus();
   if (anchor) {
     const move = target.clone().sub(anchor);
@@ -915,6 +935,7 @@ async function acceptBarrierCase(id, data) {
     if (!next.assumptions?.bridle || !next.frames?.[0]?.lines[0]?.bridle_upper)
       throw new Error("This run has no bridle geometry.");
     assembly?.dispose();
+    barrier?.dispose();
     sea?.dispose();
     sea = null;
     run = next;
@@ -957,6 +978,10 @@ async function acceptBarrierCase(id, data) {
       Math.round(100 * run.blocked_fraction) +
       "% blocked";
     assembly = createAssembly(scene, run, model);
+    barrier = run.route ? createRoute(scene, run) : null;
+    // Whole-route legs rest on the surveyed bed, so the drawn bed keeps its shape.
+    if (!(initializing && query.has("level"))) levelled = !run.route;
+    el("level").checked = levelled;
     anchor = null;
     measuring = false;
     eventControls();
@@ -1287,7 +1312,7 @@ function bindLayers() {
   function apply() {
     syncLayers();
     if (!busy) {
-      assembly.update(frame, chosen, layers);
+      pose();
       paint();
     }
   }
@@ -1307,7 +1332,7 @@ function bindLayers() {
   };
   el("restore").onclick = () => {
     layers.hidden = new Set(optional);
-    levelled = true;
+    levelled = !run.route;
     layers.solo = false;
     customWater = false;
     water = 1;

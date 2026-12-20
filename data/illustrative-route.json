@@ -1,0 +1,8 @@
+{
+  "description": "Assumed moorings along the whole mapped main route. The pilot reach's leg pattern is repeated from the route midpoint. No field GPS mark is assigned to a mooring. List measured legs under \"moorings\" to replace the rule.",
+  "node_spacing_m": 1.0,
+  "offshore_spacing_m": 25,
+  "inshore_spacing_m": 100,
+  "end_margin_m": 5,
+  "moorings": []
+}

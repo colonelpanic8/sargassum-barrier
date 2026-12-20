@@ -129,6 +129,39 @@ async function bay(page) {
   console.log("Verified the bay view, depth reading and levelled bed.");
 }
 
+async function whole(page) {
+  await open(
+    page,
+    url.replace("case=case1", "case=route-case1").replace("surface", "bay"),
+  );
+  const state = await page.evaluate(() => {
+    const leg = frame.lines.find((l) => l.id === "O3");
+    const [x, y, z] = leg.nodes[0];
+    const first = run.route.section_first_node;
+    return {
+      drawn: Boolean(barrier),
+      legs: run.route.legs.length,
+      others: frame.route.lines.length,
+      bed: scenery.shown(x, y) - z,
+      seam: frame.boom[0].map((v, i) => v - frame.route.boom[first][i]),
+    };
+  });
+  assert(state.drawn && state.legs === state.others + 6);
+  assert(
+    !(await page.isChecked("#level")),
+    "Whole-route legs need the surveyed bed",
+  );
+  assert(Math.abs(state.bed) < 0.3, "The O3 anchor left the drawn bed");
+  assert(
+    state.seam.every((v) => Math.abs(v) < 0.011),
+    "The section left the route",
+  );
+  await page.selectOption("#case", "case1");
+  await page.waitForFunction(() => run.case === "case1" && !barrier);
+  assert(await page.isChecked("#level"));
+  console.log("Verified the whole-route case, its bed and the section seam.");
+}
+
 async function touch(page) {
   await open(page);
   const before = await pose(page);
@@ -236,6 +269,7 @@ async function main() {
       } else {
         await desktop(page);
         await bay(page);
+        await whole(page);
       }
       await page.close();
     }

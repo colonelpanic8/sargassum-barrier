@@ -20,10 +20,11 @@ def local_files(tmp_path, monkeypatch):
     monkeypatch.setattr(three_view, "VIEW", tmp_path)
     (tmp_path / "assembly.js").write_text(r"const pattern = /\d/;")
     (tmp_path / "site.js").write_text("function createSite(){}")
+    (tmp_path / "route.js").write_text("function createRoute(){}")
     (tmp_path / "sea.js").write_text("function ocean(){}")
     (tmp_path / "viewer.js").write_text('const text = "__THREE_CATALOG__";')
     (tmp_path / "viewer.html").write_text(
-        "<script>const menu = __THREE_CATALOG__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
+        "<script>const menu = __THREE_CATALOG__;\n__THREE_ASSEMBLY__\n__THREE_SITE__\n__THREE_ROUTE__\n__THREE_SEA__\n__THREE_VIEWER__</script>"
     )
 
 

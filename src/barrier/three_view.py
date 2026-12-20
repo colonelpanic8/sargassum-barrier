@@ -13,6 +13,7 @@ from . import replay
 VIEW = Path(__file__).with_name("three")
 REPORT = Path("reports/three.html")
 CROSSINGS = Path("reports/crossings")
+ROUTE = Path("data/derived/route")
 REGULAR = ("case1", "calm", "shorter", "clean", "blocked")
 GROUPS = {"anchor": "Anchor load", "axial": "Net tension", "freeboard": "Freeboard"}
 PATH_NAMES = {
@@ -134,6 +135,11 @@ def catalog(*, include_peaks: bool = True) -> dict[str, dict[str, str]]:
             if case["case"] != key:
                 raise ValueError(f"{regular[key]}: case ID differs from filename")
             add(key, "Regular waves", case)
+    for path in sorted(ROUTE.glob("*.json")):
+        case = replay._read_case(path)
+        if case["case"] != f"route-{path.stem}" or "route" not in case:
+            raise ValueError(f"{path}: expected a whole-route section of {path.stem}")
+        add(case["case"], "Whole barrier", case)
     for path, key, group in (
         (replay.IRREGULAR, "swan-d", "Directional waves"),
         (replay.HEAVE, "heave-case1", "Free heave"),
@@ -194,6 +200,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
         "__THREE_CATALOG__",
         "__THREE_ASSEMBLY__",
         "__THREE_SITE__",
+        "__THREE_ROUTE__",
         "__THREE_SEA__",
         "__THREE_VIEWER__",
     )
@@ -203,6 +210,7 @@ def render(output: Path = REPORT, *, include_peaks: bool = True) -> Path:
     parts = {
         "__THREE_ASSEMBLY__": (VIEW / "assembly.js").read_text(encoding="utf-8"),
         "__THREE_SITE__": (VIEW / "site.js").read_text(encoding="utf-8"),
+        "__THREE_ROUTE__": (VIEW / "route.js").read_text(encoding="utf-8"),
         "__THREE_SEA__": (VIEW / "sea.js").read_text(encoding="utf-8"),
         "__THREE_VIEWER__": (VIEW / "viewer.js").read_text(encoding="utf-8"),
     }
