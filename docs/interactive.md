@@ -38,9 +38,9 @@ The colours compare simulated forces with [reference loads that are not ratings]
 
 ## The bay
 
-[**Bay**](../reports/three.html?case=case1&view=bay&frame=89) pulls back to the reef, lagoon and shore around the modelled reach. The bed follows the CONABIO satellite depths and is coloured by its mapped benthic cover. The land uses the Sentinel-2 image, muted Copernicus relief and OpenStreetMap coast, buildings, roads and pools. The mapped barrier route and its 68 surface GPS marks are drawn at the waterline. The line is left open where the simulated screen stands.
+[**Bay**](../reports/three.html?case=case1&view=bay&frame=89) pulls back to the reef, lagoon and shore around the modelled reach. Across the bay and the reef slope the bed follows the echo-sounded contours of the August 2025 survey. Beyond them it follows the CONABIO satellite depths. It is coloured by CONABIO's mapped benthic cover. The land uses the Sentinel-2 image, muted Copernicus relief and OpenStreetMap coast, buildings, roads and pools. The mapped barrier route and its 68 surface GPS marks are drawn at the waterline. The line is left open where the simulated screen stands.
 
-Click or tap the ground to read its depth, seabed cover, latitude and longitude, and whether that cell is surveyed, interpolated across a gap, land or drawn past the survey's optical limit. The note under the chart gives the surveyed depth at the selected anchor beside the level depth used for the loads.
+Click or tap the ground to read its depth, seabed cover, latitude and longitude, and whether that cell comes from the 2025 survey or the satellite, is interpolated across a gap, is land or is drawn past the satellite's optical limit. The note under the chart gives the surveyed depth at the selected anchor beside the level depth used for the loads.
 
 **Layers** adds a **Survey** group, off by default: 1 m depth contours, the echo and laser soundings, and a hatch over unsurveyed bed. [Open the survey view](../reports/three.html?case=case1&view=bay&frame=89&water=2&show=contours,soundings,coverage). **Level the bed under the rig** flattens the drawn bed to the model depth around the reach so the anchors sit on it. Switch it off to see the surveyed bed beneath the same rig. Links carry these choices as `show=` and `level=0`.
 

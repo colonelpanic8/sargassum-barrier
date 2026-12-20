@@ -121,7 +121,8 @@ async function bay(page) {
     ]);
   let [shown, surveyed, level] = await bed();
   assert.equal(shown, surveyed);
-  assert(Math.abs(surveyed - level) < 0.5, "The reach left the surveyed depth");
+  // The 2025 survey puts the reach about 0.5 m below the model bed.
+  assert(Math.abs(surveyed - level) < 1, "The reach left the surveyed depth");
   await page.click("#layers");
   await page.check("#level");
   [shown, , level] = await bed();

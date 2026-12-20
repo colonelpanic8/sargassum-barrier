@@ -188,6 +188,7 @@ const kinds = [
   "No survey here. Drawn by interpolation",
   "Land. Indicative relief",
   "Past the survey's optical limit. Drawn slope",
+  "Echo-sounded contours, 20 August 2025",
 ];
 const point = ([x, y, z]) => new THREE.Vector3(x, z, -y);
 const clock = (s) => s.toFixed(2) + " s";

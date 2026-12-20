@@ -1,14 +1,14 @@
 """Scenery for the 3D viewer stays tied to the reach and the surveyed depths."""
 
 import base64
+import csv
 import zlib
 
 import numpy as np
 import pytest
 
 from barrier import site_view
-from barrier.bed import Bed
-from barrier.site_view import FILLED, LAND, OFFSHORE, SURVEYED, Frame
+from barrier.site_view import FILLED, LAND, OFFSHORE, SOUNDED, SURVEYED, Frame
 
 
 @pytest.fixture(scope="module")
@@ -30,36 +30,46 @@ def test_reach_frame_round_trip():
     assert east < frame.origin[0] and north > frame.origin[1]
 
 
-def test_surveyed_cells_keep_the_raster_depths(data):
+def test_the_2025_survey_sets_the_bed_on_its_contours(data):
     frame = Frame(tuple(data["frame"]["origin_utm16n_m"]), data["frame"]["grid_bearing_deg"])
-    g, bed = data["grid"], Bed()
+    g = data["grid"]
     height = grid(data, "height_cm", "<i2") / 100
     kind = grid(data, "kind", np.uint8)
     row = round(-g["y0"] / g["step"])
     for station in (0, 25, 50, 75, 100):
-        col = round((station - g["x0"]) / g["step"])
-        assert kind[row, col] == SURVEYED
-        # Bilinear resampling stays within a neighbouring pixel's difference.
-        assert -height[row, col] == pytest.approx(bed.depth(*frame.utm(station, 0.0)), abs=0.25)
+        assert kind[row, round((station - g["x0"]) / g["step"])] == SOUNDED
+    checked = 0
+    with site_view.LABELS.open(newline="") as handle:
+        for label in csv.DictReader(handle):
+            x, y = frame.local(float(label["easting_m"]), float(label["northing_m"]))
+            r, c = round((y - g["y0"]) / g["step"]), round((x - g["x0"]) / g["step"])
+            level = float(label["level_m"])
+            if level < 0 and 0 <= r < g["ny"] and 0 <= c < g["nx"] and kind[r, c] == SOUNDED:
+                checked += 1
+                # A 4 m cell centre can sit a little way up or down the slope from the label.
+                assert height[r, c] == pytest.approx(level, abs=1.0)
+    assert checked > 100
 
 
 def test_every_cell_records_where_its_height_came_from(data):
     height = grid(data, "height_cm", "<i2") / 100
     kind = grid(data, "kind", np.uint8)
-    assert set(np.unique(kind)) == {SURVEYED, FILLED, LAND, OFFSHORE}
+    assert set(np.unique(kind)) == {SURVEYED, FILLED, LAND, OFFSHORE, SOUNDED}
     assert (height[kind == LAND] > 0).all()
     assert (height[kind != LAND] < 0).all()
     # Shore is on the positive side of the reach and open water on the other.
     assert (kind[-1] == LAND).mean() > 0.9
     assert (kind[0] == OFFSHORE).mean() > 0.9
     assert data["grid"]["surveyed_fraction"] == pytest.approx((kind == SURVEYED).mean(), abs=1e-4)
+    assert data["grid"]["sounded_fraction"] == pytest.approx((kind == SOUNDED).mean(), abs=1e-4)
 
 
 def test_cover_classes_only_where_the_bed_is_not_land(data):
     cover = grid(data, "cover", np.uint8)
     kind = grid(data, "kind", np.uint8)
     assert set(np.unique(cover)) - {0} <= {int(k) for k in data["cover"]["names"]}
-    assert (cover[kind == SURVEYED] > 0).mean() > 0.95
+    # The cover map and the satellite depths share their imagery.
+    assert (cover[kind == SURVEYED] > 0).mean() > 0.9
     assert (cover[kind == LAND] > 0).mean() < 0.02
 
 

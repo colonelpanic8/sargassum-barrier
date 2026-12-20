@@ -10,7 +10,7 @@ root = ["./src", "."]
 python-version = "3.14"
 
 [[tool.ty.overrides]]
-include = ["scripts/build_blender.py", "scripts/build_reach_overlay.py", "scripts/build_waterline.py", "scripts/check_blender.py", "scripts/check_waterline.py", "scripts/render_replay.py", "scripts/film_site.py", "scripts/export_three.py", "scripts/render_view.py", "scripts/pose_view.py"]
+include = ["scripts/build_blender.py", "scripts/build_reach_overlay.py", "scripts/build_waterline.py", "scripts/check_blender.py", "scripts/check_waterline.py", "scripts/render_replay.py", "scripts/film_site.py", "scripts/export_three.py", "scripts/render_view.py", "scripts/pose_view.py", "scripts/extract_contours.py"]
 
 [tool.ty.overrides.rules]
 import-not-found = "ignore"

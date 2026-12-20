@@ -118,6 +118,9 @@
           inherit swan science barrier blender;
           inherit (mooring) moordyn moordynLib moorpy;
           default = barrier;
+          media-luna-contours = pkgs.writeShellScriptBin "media-luna-contours" ''
+            exec ${python.withPackages (p: [p.pymupdf p.numpy p.scipy p.shapely])}/bin/python scripts/extract_contours.py "$@"
+          '';
         }
         // lib.optionalAttrs linux {
           inherit femnet;

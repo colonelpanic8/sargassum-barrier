@@ -19,7 +19,8 @@ from pyproj import Transformer
 from rasterio.features import rasterize
 from scipy import ndimage
 from scipy.spatial import KDTree
-from shapely.geometry import shape
+from shapely import contains_xy
+from shapely.geometry import LineString, MultiPoint, shape
 
 from .bed import PROJECT, UTM, Bed, soundings
 from .observations import laser_fixes
@@ -30,6 +31,8 @@ from .survey import MAIN, read_marks, surface_fixes
 FEATURES = Path("data/site/features-osm.geojson")
 RELIEF = Path("data/site/copernicus-glo30.tif")
 COVER = Path("data/site/benthic-cover-conabio.geojson")
+CONTOURS = Path("data/site/media-luna-2025-contours.geojson")
+LABELS = Path("data/site/media-luna-2025-labels.csv")
 OUTPUT = Path("reports/assets/site.js")
 # Local metres along the reach chord and toward shore.
 ALONG = (-800.0, 900.0)
@@ -37,7 +40,9 @@ SHOREWARD = (-620.0, 900.0)
 STEP = 4.0
 IMAGE_STEP = 5.0
 COVER_STEP = 2.0
-SURVEYED, FILLED, LAND, OFFSHORE = range(4)
+SURVEYED, FILLED, LAND, OFFSHORE, SOUNDED = range(5)
+# Distance over which the 2025 survey's departure from the older bed fades out.
+FADE_M = 40.0
 # Display groups for the seabed shader: sand, algae, reef rock, octocoral hardground.
 GROUPS = {1: 0, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 9: 2, 7: 3, 8: 3}
 ROADS = {
@@ -111,6 +116,44 @@ def _coast(frame: Frame, features: list[dict]) -> tuple[list[np.ndarray], KDTree
     return lines, KDTree(np.vstack(points)), np.vstack(tangents)
 
 
+def sounded(frame: Frame, x: np.ndarray, y: np.ndarray) -> np.ndarray:
+    """Heights between the 2025 survey contours, NaN outside their footprint.
+
+    Each cell takes its nearest contour and the nearer of the adjacent levels, weighted by
+    distance. Hilltops and hollows can be off by up to one contour interval.
+    """
+    collection = json.loads(CONTOURS.read_text())
+    points: dict[float, list[np.ndarray]] = {}
+    for feature in collection["features"]:
+        line = LineString(feature["geometry"]["coordinates"]).segmentize(2.0)
+        xy = np.column_stack(frame.local(*np.array(line.coords).T))
+        points.setdefault(feature["properties"]["level_m"], []).append(xy)
+    levels = sorted(points)
+    trees = {z: KDTree(np.vstack(points[z])) for z in levels}
+    every = np.vstack([np.vstack(v) for v in points.values()])
+    level = np.concatenate([np.full(sum(map(len, points[z])), z) for z in points])
+    cells = np.column_stack([x.ravel(), y.ravel()])
+    near, index = KDTree(every).query(cells)
+    first = level[index]
+    other = np.full(len(cells), np.nan)
+    apart = np.full(len(cells), np.inf)
+    interval = float(np.median(np.diff(levels)))
+    for z in levels:
+        here = first == z
+        for step in (-interval, interval):
+            tree = trees.get(round((z + step) / interval) * interval)
+            if tree is None or not here.any():
+                continue
+            d, _ = tree.query(cells[here])
+            closer = d < apart[here]
+            rows = np.flatnonzero(here)[closer]
+            apart[rows], other[rows] = d[closer], z + step
+    height = np.where(np.isfinite(other), first + (other - first) * near / (near + apart), first)
+    hull = MultiPoint(every).convex_hull
+    inside = contains_xy(hull, cells[:, 0], cells[:, 1])
+    return np.where(inside, height, np.nan).reshape(x.shape)
+
+
 def terrain(frame: Frame, bed: Bed, features: list[dict]) -> dict:
     """Heights on a regular local grid, with the origin of each value recorded."""
     xs, ys = _axis(ALONG, STEP), _axis(SHOREWARD, STEP)
@@ -157,6 +200,17 @@ def terrain(frame: Frame, bed: Bed, features: list[dict]) -> dict:
     height = np.where(pocket, np.minimum(fixed, -0.05), height)
     deep = kind == OFFSHORE
     height = np.where(deep, ndimage.gaussian_filter(height, 2.0), height)
+
+    # The 2025 echo-sounded contours take precedence wherever they reach.
+    survey = sounded(frame, x, y)
+    inside = np.isfinite(survey) & (kind != LAND)
+    gap, index = ndimage.distance_transform_edt(~inside, sampling=STEP, return_indices=True)
+    edge = np.where(inside, survey, 0.0)[index[0], index[1]]
+    shift = np.where(inside, survey - height, 0.0)[index[0], index[1]]
+    blended = height + shift * np.exp(-gap / FADE_M)
+    blended = np.where(deep, np.minimum(blended, edge - 0.07 * gap), blended)
+    height = np.where(kind == LAND, height, np.minimum(np.where(inside, survey, blended), -0.05))
+    kind[inside] = SOUNDED
     return {"xs": xs, "ys": ys, "height": height, "kind": kind, "coast": lines}
 
 
@@ -338,6 +392,7 @@ def bundle() -> dict:
             "kind": _pack(kind),
             "cover": _pack(classes),
             "surveyed_fraction": round(float((kind == SURVEYED).mean()), 4),
+            "sounded_fraction": round(float((kind == SOUNDED).mean()), 4),
         },
         "image": "data:image/png;base64," + base64.b64encode(picture.getvalue()).decode(),
         "cover": {

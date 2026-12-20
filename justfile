@@ -94,6 +94,10 @@ replay:
     just three
 
 # Build the offline WebGL viewer and its individual case files.
+# Trace the 2025 Media Luna contours from the plan in data/incoming.
+media-luna-contours:
+    nix run .#media-luna-contours
+
 three:
     python -m barrier.site_view
     python -m barrier.three_view
