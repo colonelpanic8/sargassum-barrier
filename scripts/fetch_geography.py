@@ -7,6 +7,7 @@ data/sources/checksums.sha256 deliberately after replacing a snapshot.
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import subprocess
 import tempfile
@@ -128,8 +129,10 @@ def relief(path: Path) -> None:
 
 
 def cover(cache: Path) -> dict:
-    import geopandas
     from shapely.geometry import box
+
+    # Only the development shell carries geopandas.
+    geopandas = importlib.import_module("geopandas")
 
     archive = cache / "Benthic_cover.zip"
     if not archive.is_file():
