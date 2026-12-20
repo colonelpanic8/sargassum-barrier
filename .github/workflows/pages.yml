@@ -23,7 +23,7 @@ jobs:
         shell: bash
         run: |
           mkdir _site
-          git archive HEAD index.html README.md LICENSE reports docs models \
+          git archive HEAD index.html favicon.svg README.md LICENSE reports docs models \
             data/README.md data/templates/field-verification.csv \
             data/derived/freeboard/sweep.csv data/derived/longrun/summary.csv \
             data/derived/route/case1-legs.csv \

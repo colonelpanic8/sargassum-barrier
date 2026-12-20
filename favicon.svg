@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -8 128 128" fill="none">
+  <title>Half Moon Bay Sargassum Project</title>
+  <circle cx="60" cy="56" r="54" fill="#b6ecdf"/>
+  <path fill="#f5aa43" d="M60 2a54 54 0 0 0 0 108Q18 93 18 56T60 2Z"/>
+  <path fill="#20c8ab" d="M60 4C35 8 17 30 17 56s18 48 43 52Z"/>
+  <path fill="#18b9ca" d="M60 11C46 18 31 31 31 56s14 40 29 45Z"/>
+  <g stroke-linecap="round">
+    <path stroke="#20c8ab" stroke-width="6" d="M50 10h14M48 100h15M23 57h8M28 73h11M25 43h8"/>
+    <path stroke="#18b9ca" stroke-width="7" d="M43 20h29M46 91h24M38 29h19M48 47h17M53 65h12"/>
+    <path stroke="#198eb9" stroke-width="6.6" d="M57 29h9M57 38h19M56 47h12M55 56h24M58 65h11M54 74h20M49 83h14"/>
+  </g>
+  <g fill="#03424c" transform="translate(48 57) rotate(38)">
+    <path d="M-3-12C-3-15-6-19-4-23Q0-29 4-23C6-19 3-15 3-12Z"/>
+    <path d="M-5-8C-9-16-21-17-26-9C-29-5-31 6-28 6C-25 7-22-2-16-2C-9-2-7-4-5-8ZM5-8C9-16 21-17 26-9C29-5 31 6 28 6C25 7 22-2 16-2C9-2 7-4 5-8Z"/>
+    <path d="M-6 6Q-14 14-10 17Q-6 20-2 12ZM6 6Q14 14 10 17Q6 20 2 12Z"/>
+    <path d="M0-15C-18-15-13 11 0 15C13 11 18-15 0-15Z" stroke="#54e0bc" stroke-width="1.7"/>
+    <path d="M0-9L6-3L4 4L0 8L-4 4L-6-3Z" fill="#42c3af"/>
+  </g>
+  <g fill="#074d54">
+    <circle cx="78" cy="11" r="3"/>
+    <circle cx="85" cy="20" r="3"/>
+    <circle cx="90" cy="30" r="3"/>
+    <circle cx="93" cy="41" r="3"/>
+    <circle cx="94" cy="52.5" r="3"/>
+    <circle cx="92.8" cy="64" r="3"/>
+    <circle cx="89.4" cy="75" r="3"/>
+    <circle cx="84" cy="85" r="3"/>
+    <circle cx="77" cy="94" r="3"/>
+    <circle cx="68.5" cy="101.5" r="3"/>
+  </g>
+  <path fill="#ec921c" d="M99 37Q95 26 102 21Q106 26 102 33Q106 19 117 18Q117 27 107 30Q114 28 119 33Q111 40 103 35Z"/>
+  <path fill="#ed6247" d="M104 58Q98 49 105 41Q111 46 107 54Q113 39 126 41Q125 51 113 52Q121 51 125 58Q114 62 108 56Z"/>
+  <path fill="#ec921c" d="M98 83Q94 73 103 67Q107 73 102 79Q109 66 122 69Q119 79 108 78Q117 79 119 86Q106 89 102 82Z"/>
+  <path fill="#25795e" d="M21 21Q20 11 28 7Q27 14 24 19Q34 10 42 18Q32 17 26 22Q35 22 37 31Q29 26 23 26Q23 32 17 38Q18 29 19 26Q12 26 5 30Q8 22 17 22Q10 17 3 19Q8 12 17 17Q15 11 11 8Q18 9 21 21Z"/>
+</svg>
